@@ -1,0 +1,93 @@
+// M01: Revenue after line discounts, before completed refunds
+MEASURE 'Measures'[Revenue] = SUM('mart_sales'[sales_revenue])
+
+// M02: Gross revenue before discounts and refunds
+MEASURE 'Measures'[Gross Revenue] = SUM('mart_sales'[gross_revenue])
+
+// M03: Net revenue after completed refunds
+MEASURE 'Measures'[Net Revenue] = SUM('mart_sales'[net_revenue])
+
+// M04: Distinct recognized orders
+MEASURE 'Measures'[Orders] = CALCULATE(DISTINCTCOUNT('mart_sales'[order_id]), 'mart_sales'[is_recognized_sale] = TRUE())
+
+// M05: Units sold before returns
+MEASURE 'Measures'[Items Sold] = SUM('mart_sales'[sold_quantity])
+
+// M06: Average order value on distinct recognized orders
+MEASURE 'Measures'[Average Order Value] = DIVIDE([Net Revenue], [Orders])
+
+// M07: Net gross profit after returned cost
+MEASURE 'Measures'[Gross Profit] = SUM('mart_sales'[gross_profit])
+
+// M08: Gross margin percentage
+MEASURE 'Measures'[Gross Margin %] = DIVIDE([Gross Profit], [Net Revenue])
+
+// M09: Month-over-month net revenue growth
+MEASURE 'Measures'[MoM Growth %] = VAR PreviousMonth = CALCULATE([Net Revenue], DATEADD('Date'[Date], -1, MONTH)) RETURN DIVIDE([Net Revenue] - PreviousMonth, PreviousMonth)
+
+// M10: Year-over-year net revenue growth
+MEASURE 'Measures'[YoY Growth %] = VAR PreviousYear = CALCULATE([Net Revenue], DATEADD('Date'[Date], -1, YEAR)) RETURN DIVIDE([Net Revenue] - PreviousYear, PreviousYear)
+
+// M11: Customers whose first purchase is in the selected period
+MEASURE 'Measures'[New Customers] = CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), NOT ISBLANK('mart_customers'[first_purchase_date]))
+
+// M12: Customers with at least two recognized orders
+MEASURE 'Measures'[Returning Customers] = CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), 'mart_customers'[is_repeat_customer] = TRUE())
+
+// M13: Share of purchasing customers who bought more than once
+MEASURE 'Measures'[Repeat Purchase Rate %] = DIVIDE([Returning Customers], CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), 'mart_customers'[recognized_order_count] > 0))
+
+// M14: Average customer lifetime value in the current filter context
+MEASURE 'Measures'[Customer Lifetime Value] = AVERAGEX(VALUES('mart_customers'[customer_id]), CALCULATE(SUM('mart_customers'[lifetime_net_revenue])))
+
+// M15: Average recognized orders per purchasing customer
+MEASURE 'Measures'[Average Orders per Customer] = DIVIDE(SUM('mart_customers'[recognized_order_count]), CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), 'mart_customers'[recognized_order_count] > 0))
+
+// M16: Number of customers in the selected RFM segment
+MEASURE 'Measures'[RFM Customers] = DISTINCTCOUNT('mart_customers'[customer_id])
+
+// M17: Product rank by net revenue
+MEASURE 'Measures'[Product Revenue Rank] = RANKX(ALLSELECTED('mart_products'[product_name]), [Net Revenue], , DESC, Dense)
+
+// M18: Product rank by gross profit
+MEASURE 'Measures'[Product Profit Rank] = RANKX(ALLSELECTED('mart_products'[product_name]), [Gross Profit], , DESC, Dense)
+
+// M19: Category share of selected net revenue
+MEASURE 'Measures'[Category Revenue Share %] = DIVIDE([Net Revenue], CALCULATE([Net Revenue], ALLSELECTED('mart_sales'[category_name])))
+
+// M20: Refunded units divided by sold units
+MEASURE 'Measures'[Product Return Rate %] = DIVIDE(SUM('mart_sales'[returned_quantity]), SUM('mart_sales'[sold_quantity]))
+
+// M21: Products marked slow-moving by the reproducible SQL rule
+MEASURE 'Measures'[Slow-moving Products] = CALCULATE(DISTINCTCOUNT('mart_products'[product_id]), 'mart_products'[is_slow_moving] = TRUE())
+
+// M22: Net revenue in the current channel context
+MEASURE 'Measures'[Revenue by Channel] = [Net Revenue]
+
+// M23: Recognized orders in the current channel context
+MEASURE 'Measures'[Orders by Channel] = [Orders]
+
+// M24: Average order value in the current channel context
+MEASURE 'Measures'[AOV by Channel] = [Average Order Value]
+
+// M25: First recognized purchases attributed to the current channel
+MEASURE 'Measures'[New Customers by Channel] = SUM('mart_marketing'[new_customers])
+
+// M26: Repeat order share in the current channel context
+MEASURE 'Measures'[Repeat Rate by Channel %] = DIVIDE(SUM('mart_marketing'[repeat_orders]), SUM('mart_marketing'[recognized_orders]))
+
+// M27: Refunded units divided by sold units
+MEASURE 'Measures'[Return Rate %] = DIVIDE(SUM('mart_sales'[returned_quantity]), SUM('mart_sales'[sold_quantity]))
+
+// M28: Completed refund amount
+MEASURE 'Measures'[Return Amount] = SUM('mart_sales'[return_amount])
+
+// M29: Cancelled orders divided by all created orders
+MEASURE 'Measures'[Cancel Rate %] = DIVIDE(SUM('mart_marketing'[cancelled_orders]), SUM('mart_marketing'[created_orders]))
+
+// M30: Delivery-day average weighted by delivered shipments
+MEASURE 'Measures'[Average Delivery Time] = DIVIDE(SUMX('mart_marketing', 'mart_marketing'[average_delivery_days] * 'mart_marketing'[delivered_shipments]), SUM('mart_marketing'[delivered_shipments]))
+
+// M31: Successful completed attempts divided by all completed attempts
+MEASURE 'Measures'[Payment Success Rate %] = DIVIDE(SUM('mart_marketing'[successful_payments]), SUM('mart_marketing'[payment_attempts]))
+
