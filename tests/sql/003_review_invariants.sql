@@ -147,8 +147,25 @@ BEGIN
     EXCEPTION
         WHEN check_violation THEN NULL;
     END;
+
+    INSERT INTO core.returns (
+        order_item_id,
+        quantity,
+        return_reason,
+        return_status,
+        refund_amount
+    )
+    VALUES (order_item_id_value, 1, 'damaged', 'approved', 100.00);
+
+    BEGIN
+        UPDATE core.order_items
+        SET quantity = 1
+        WHERE order_item_id = order_item_id_value;
+        RAISE EXCEPTION 'returned order item was repriced below its returns';
+    EXCEPTION
+        WHEN check_violation THEN NULL;
+    END;
 END
 $$;
 
 ROLLBACK;
-

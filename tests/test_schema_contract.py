@@ -95,9 +95,17 @@ class SchemaContractTests(unittest.TestCase):
 
     def test_return_limits_are_enforced_transactionally(self) -> None:
         self.assertIn("create trigger trg_enforce_return_limits", self.tables_sql)
-        self.assertIn("for update", self.tables_sql)
+        self.assertIn("return_guard_version bigint not null default 0", self.tables_sql)
+        self.assertIn(
+            "set return_guard_version = return_guard_version + 1",
+            self.tables_sql,
+        )
         self.assertIn("prior_returned_quantity + new.quantity", self.tables_sql)
         self.assertIn("prior_refund_amount + new.refund_amount", self.tables_sql)
+
+    def test_returned_order_items_cannot_be_repriced(self) -> None:
+        self.assertIn("create trigger trg_protect_returned_order_item", self.tables_sql)
+        self.assertIn("order item with returns cannot be repriced", self.tables_sql)
 
     def test_updated_at_columns_have_automatic_triggers(self) -> None:
         self.assertEqual(4, self.tables_sql.count("execute function core.set_updated_at()"))
