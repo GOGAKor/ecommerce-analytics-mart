@@ -122,6 +122,12 @@ class SchemaContractTests(unittest.TestCase):
             r"line_total numeric\(14,2\).*generated always as.*quantity \* unit_price.*discount_amount.*stored",
         )
 
+    def test_order_items_snapshot_historical_unit_cost(self) -> None:
+        self.assertIn(
+            "unit_cost numeric(14,2) not null check (unit_cost >= 0)",
+            self.tables_sql,
+        )
+
     def test_money_uses_exact_numeric_types(self) -> None:
         self.assertNotRegex(self.tables_sql, r"\b(money|real|double precision)\b")
         self.assertGreaterEqual(self.tables_sql.count("numeric(14,2)"), 8)

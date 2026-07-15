@@ -40,13 +40,21 @@ jobs:
       - name: Validate Compose configuration
         run: docker compose config --quiet
       - name: Run schema contract tests
-        run: python -m unittest discover -s tests -p "test_*.py" -v
+        run: |
+          python -m pip install coverage
+          coverage run --source=scripts -m unittest discover -s tests -p "test_*.py" -v
+          coverage report --fail-under=80
+      - name: Generate deterministic demo data
+        run: python -m scripts.generate_demo_data
       - name: Apply schema
         run: |
           psql -v ON_ERROR_STOP=1 -f sql/01_schema/001_create_tables.sql
           psql -v ON_ERROR_STOP=1 -f sql/01_schema/002_create_indexes.sql
+      - name: Load demo data
+        run: psql -v ON_ERROR_STOP=1 -f sql/02_seed/001_load_demo_data.sql
       - name: Run schema SQL tests
         run: |
           psql -f tests/sql/001_schema_smoke.sql
           psql -f tests/sql/002_schema_constraints.sql
           psql -f tests/sql/003_review_invariants.sql
+          psql -f tests/sql/004_seed_data_quality.sql

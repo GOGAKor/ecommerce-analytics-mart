@@ -85,6 +85,7 @@ CREATE TABLE IF NOT EXISTS core.order_items (
     product_id bigint NOT NULL REFERENCES core.products(product_id) ON DELETE RESTRICT,
     quantity integer NOT NULL CHECK (quantity > 0),
     unit_price numeric(14,2) NOT NULL CHECK (unit_price >= 0),
+    unit_cost numeric(14,2) NOT NULL CHECK (unit_cost >= 0),
     discount_amount numeric(14,2) NOT NULL DEFAULT 0 CHECK (
         discount_amount >= 0 AND discount_amount <= quantity * unit_price
     ),
@@ -199,7 +200,7 @@ $$;
 
 DROP TRIGGER IF EXISTS trg_protect_returned_order_item ON core.order_items;
 CREATE TRIGGER trg_protect_returned_order_item
-BEFORE UPDATE OF quantity, unit_price, discount_amount
+BEFORE UPDATE OF quantity, unit_price, unit_cost, discount_amount
 ON core.order_items
 FOR EACH ROW EXECUTE FUNCTION core.protect_returned_order_item();
 
@@ -271,6 +272,7 @@ FOR EACH ROW EXECUTE FUNCTION core.enforce_return_limits();
 COMMENT ON SCHEMA core IS 'Normalized operational data for the e-commerce analytics project';
 COMMENT ON TABLE core.order_items IS 'Order line facts with the sale price captured at purchase time';
 COMMENT ON COLUMN core.order_items.line_total IS 'Quantity multiplied by unit price, less the line discount';
+COMMENT ON COLUMN core.order_items.unit_cost IS 'Historical unit cost captured when the order was created';
 COMMENT ON TABLE core.returns IS 'Returns reference an order line and cannot cumulatively exceed its quantity or value';
 
 COMMIT;

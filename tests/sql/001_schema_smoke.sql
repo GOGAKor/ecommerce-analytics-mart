@@ -40,9 +40,10 @@ INSERT INTO core.order_items (
     product_id,
     quantity,
     unit_price,
+    unit_cost,
     discount_amount
 )
-VALUES (:test_order_id, :test_product_id, 2, 100.00, 25.00)
+VALUES (:test_order_id, :test_product_id, 2, 100.00, 70.00, 25.00)
 RETURNING order_item_id AS test_order_item_id, line_total AS actual_line_total \gset
 
 SELECT 1 / CASE WHEN :actual_line_total::numeric = 175.00::numeric THEN 1 ELSE 0 END

@@ -72,15 +72,15 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO core.order_items (order_id, product_id, quantity, unit_price)
-        VALUES (order_id_value, product_id_value, 0, 100.00);
+        INSERT INTO core.order_items (order_id, product_id, quantity, unit_price, unit_cost)
+        VALUES (order_id_value, product_id_value, 0, 100.00, 70.00);
         RAISE EXCEPTION 'zero order quantity was accepted';
     EXCEPTION
         WHEN check_violation THEN NULL;
     END;
 
-    INSERT INTO core.order_items (order_id, product_id, quantity, unit_price)
-    VALUES (order_id_value, product_id_value, 2, 100.00)
+    INSERT INTO core.order_items (order_id, product_id, quantity, unit_price, unit_cost)
+    VALUES (order_id_value, product_id_value, 2, 100.00, 70.00)
     RETURNING order_item_id INTO order_item_id_value;
 
     BEGIN

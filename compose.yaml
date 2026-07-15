@@ -11,6 +11,7 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./:/workspace:ro
       - ./sql/01_schema/001_create_tables.sql:/docker-entrypoint-initdb.d/001_create_tables.sql:ro
       - ./sql/01_schema/002_create_indexes.sql:/docker-entrypoint-initdb.d/002_create_indexes.sql:ro
     healthcheck:

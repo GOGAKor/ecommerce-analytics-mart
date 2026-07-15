@@ -61,6 +61,7 @@ class DemoDataGenerationTests(unittest.TestCase):
             with self.subTest(order_item_id=row["order_item_id"]):
                 self.assertGreater(row["quantity"], 0)
                 self.assertGreaterEqual(row["unit_price"], 0)
+                self.assertGreaterEqual(row["unit_cost"], 0)
                 self.assertGreaterEqual(row["discount_amount"], 0)
                 self.assertLessEqual(
                     row["discount_amount"], row["quantity"] * row["unit_price"]
@@ -113,4 +114,3 @@ class DemoDataGenerationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
