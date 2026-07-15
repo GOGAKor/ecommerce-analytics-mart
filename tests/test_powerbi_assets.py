@@ -40,6 +40,8 @@ class PowerBIAssetTests(unittest.TestCase):
 
     def test_dax_catalog_contains_exactly_31_documented_measures(self) -> None:
         dax = (POWERBI / "dax" / "measures.dax").read_text(encoding="utf-8")
+        self.assertTrue(dax.startswith("DEFINE\n"))
+        self.assertIn("\nEVALUATE\n", dax)
         markers = re.findall(r"^// M(\d{2}):", dax, flags=re.MULTILINE)
         self.assertEqual([f"{number:02d}" for number in range(1, 32)], markers)
         self.assertEqual(31, len(re.findall(r"^MEASURE ", dax, flags=re.MULTILINE)))
@@ -75,6 +77,15 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIn("five pages", guide)
         self.assertIn("not visually validated", guide)
         self.assertIn("ecommerce_dashboard.pbix", guide)
+        self.assertNotIn("keep inactive", guide)
+
+    def test_channel_measures_use_the_channel_month_fact(self) -> None:
+        dax = (POWERBI / "dax" / "measures.dax").read_text(encoding="utf-8")
+        channel_measures = dax.split("// M22:", maxsplit=1)[1].split(
+            "// M25:", maxsplit=1
+        )[0]
+        self.assertIn("'mart_marketing'[net_revenue]", channel_measures)
+        self.assertIn("'mart_marketing'[recognized_orders]", channel_measures)
 
 
 if __name__ == "__main__":

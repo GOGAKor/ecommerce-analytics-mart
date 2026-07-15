@@ -96,6 +96,8 @@ class MartContractTests(unittest.TestCase):
         ):
             self.assertIn(field, sql)
         self.assertIn("group by month_start", sql)
+        self.assertIn("from core.orders as o", sql)
+        self.assertIn("left join order_financials", sql)
         self.assertIn(
             "sum(om.completed_delivery_intervals) as completed_delivery_intervals",
             sql,

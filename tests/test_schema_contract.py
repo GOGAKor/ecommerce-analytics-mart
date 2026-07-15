@@ -79,7 +79,17 @@ class SchemaContractTests(unittest.TestCase):
 
     def test_delivery_requires_a_shipment_timestamp(self) -> None:
         self.assertIn(
-            "delivered_at is null or (shipped_at is not null and delivered_at >= shipped_at)",
+            "shipment_status <> 'delivered' or (shipped_at is not null and delivered_at is not null)",
+            self.tables_sql,
+        )
+
+    def test_completed_financial_events_require_completion_timestamps(self) -> None:
+        self.assertIn(
+            "payment_status not in ('succeeded', 'partially_refunded', 'refunded') or paid_at is not null",
+            self.tables_sql,
+        )
+        self.assertIn(
+            "return_status <> 'refunded' or (received_at is not null and refund_amount > 0)",
             self.tables_sql,
         )
 

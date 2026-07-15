@@ -71,6 +71,13 @@ class ProjectReadinessTests(unittest.TestCase):
         for heading in ("для резюме", "для github", "для собеседования"):
             self.assertIn(heading, summary)
 
+    def test_plan_does_not_claim_unbuilt_dashboard_artifacts(self) -> None:
+        plan = read("PROJECT_PLAN.md").lower()
+        status = plan.split("## 1.", maxsplit=1)[0]
+        self.assertNotIn("этапы 1–5 и 7", status)
+        self.assertIn("этап 7", status)
+        self.assertIn("не заверш", status)
+
 
 if __name__ == "__main__":
     unittest.main()

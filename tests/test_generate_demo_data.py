@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import tempfile
 import unittest
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 
@@ -83,6 +83,46 @@ class DemoDataGenerationTests(unittest.TestCase):
             line_total = item["quantity"] * item["unit_price"] - item["discount_amount"]
             self.assertLessEqual(row["quantity"], item["quantity"])
             self.assertLessEqual(row["refund_amount"], line_total)
+
+    def test_payment_refund_status_matches_completed_return_amount(self) -> None:
+        items = {
+            row["order_item_id"]: row for row in self.dataset["order_items"]
+        }
+        completed_refunds = defaultdict(int)
+        for row in self.dataset["returns"]:
+            if row["return_status"] == "refunded":
+                order_id = items[row["order_item_id"]]["order_id"]
+                completed_refunds[order_id] += row["refund_amount"]
+
+        order_totals = defaultdict(int)
+        for row in self.dataset["order_items"]:
+            order_totals[row["order_id"]] += (
+                row["quantity"] * row["unit_price"] - row["discount_amount"]
+            )
+
+        completed_payments = {
+            row["order_id"]: row
+            for row in self.dataset["payments"]
+            if row["payment_status"] in {
+                "succeeded",
+                "partially_refunded",
+                "refunded",
+            }
+        }
+        refunded_orders = {
+            row["order_id"]
+            for row in self.dataset["orders"]
+            if row["order_status"] == "refunded"
+        }
+        for order_id in refunded_orders:
+            payment = completed_payments[order_id]
+            refunded_amount = completed_refunds[order_id]
+            self.assertGreater(refunded_amount, 0)
+            if refunded_amount == order_totals[order_id]:
+                self.assertEqual("refunded", payment["payment_status"])
+            else:
+                self.assertLess(refunded_amount, order_totals[order_id])
+                self.assertEqual("partially_refunded", payment["payment_status"])
 
     def test_dataset_contains_repeat_customers_and_seasonality(self) -> None:
         customer_orders = Counter(row["customer_id"] for row in self.dataset["orders"])
