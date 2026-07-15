@@ -92,9 +92,14 @@ class MartContractTests(unittest.TestCase):
             "return_rate_pct",
             "payment_success_rate_pct",
             "average_delivery_days",
+            "completed_delivery_intervals",
         ):
             self.assertIn(field, sql)
         self.assertIn("group by month_start", sql)
+        self.assertIn(
+            "sum(om.completed_delivery_intervals) as completed_delivery_intervals",
+            sql,
+        )
 
 
 if __name__ == "__main__":

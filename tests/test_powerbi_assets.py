@@ -52,6 +52,23 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIsNotNone(payment_measure)
         self.assertIn("[resolved_payment_attempts]", payment_measure.group(1))
 
+        new_customer_measure = re.search(
+            r"// M11:.*?MEASURE .*?= (.*?)(?=\n\n// M12:)",
+            dax,
+            flags=re.DOTALL,
+        )
+        self.assertIsNotNone(new_customer_measure)
+        self.assertIn("MIN('Date'[Date])", new_customer_measure.group(1))
+        self.assertIn("MAX('Date'[Date])", new_customer_measure.group(1))
+
+        delivery_measure = re.search(
+            r"// M30:.*?MEASURE .*?= (.*?)(?=\n\n// M31:)",
+            dax,
+            flags=re.DOTALL,
+        )
+        self.assertIsNotNone(delivery_measure)
+        self.assertIn("[completed_delivery_intervals]", delivery_measure.group(1))
+
     def test_build_guide_is_explicit_about_desktop_validation(self) -> None:
         guide = (POWERBI / "BUILD_GUIDE.md").read_text(encoding="utf-8").lower()
         self.assertIn("power bi desktop", guide)
