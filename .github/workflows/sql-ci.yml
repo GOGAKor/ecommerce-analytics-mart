@@ -39,11 +39,15 @@ jobs:
           python-version: "3.13"
       - name: Validate Compose configuration
         run: docker compose config --quiet
-      - name: Run schema contract tests
+      - name: Run Python contract tests
         run: |
-          python -m pip install coverage
+          python -m pip install coverage sqlfluff==4.2.2
           coverage run --source=scripts -m unittest discover -s tests -p "test_*.py" -v
           coverage report --fail-under=80
+      - name: Parse PostgreSQL SQL
+        run: |
+          find sql/01_schema sql/03_marts sql/04_analytics_queries tests/sql -name '*.sql' -print0 \
+            | xargs -0 -n1 sqlfluff parse --dialect postgres >/dev/null
       - name: Generate deterministic demo data
         run: python -m scripts.generate_demo_data
       - name: Apply schema
@@ -52,9 +56,17 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f sql/01_schema/002_create_indexes.sql
       - name: Load demo data
         run: psql -v ON_ERROR_STOP=1 -f sql/02_seed/001_load_demo_data.sql
-      - name: Run schema SQL tests
+      - name: Apply analytical marts
         run: |
-          psql -f tests/sql/001_schema_smoke.sql
-          psql -f tests/sql/002_schema_constraints.sql
-          psql -f tests/sql/003_review_invariants.sql
-          psql -f tests/sql/004_seed_data_quality.sql
+          psql -v ON_ERROR_STOP=1 -f sql/03_marts/001_sales_mart.sql
+          psql -v ON_ERROR_STOP=1 -f sql/03_marts/002_customer_mart.sql
+          psql -v ON_ERROR_STOP=1 -f sql/03_marts/003_product_mart.sql
+          psql -v ON_ERROR_STOP=1 -f sql/03_marts/004_marketing_mart.sql
+      - name: Run end-to-end SQL tests
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/sql/001_schema_smoke.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/002_schema_constraints.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/003_review_invariants.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/004_seed_data_quality.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/005_mart_reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/006_analytics_smoke.sql

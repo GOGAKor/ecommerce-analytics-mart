@@ -1,37 +1,106 @@
 # E-commerce Analytics Mart
 
-Учебный end-to-end проект аналитической витрины интернет-магазина на PostgreSQL и Power BI. Проект показывает путь от операционной модели данных до проверенных SQL-витрин, бизнес-метрик и интерактивного дашборда.
+End-to-end портфолио-проект аналитики интернет-магазина: от защищённой операционной схемы PostgreSQL и воспроизводимых данных до четырёх согласованных витрин, 45 бизнес-запросов и Power BI build kit.
 
-## Что будет в проекте
+Проект отвечает на вопросы о выручке, прибыли, среднем чеке, удержании клиентов, RFM-сегментах, ABC-классификации, возвратах, эффективности каналов, оплатах и доставке. Демо-набор охватывает 2024–2025 годы и содержит 8 000 заказов и 18 000 позиций.
 
-- нормализованная PostgreSQL-схема интернет-магазина;
-- воспроизводимые демонстрационные данные за 12–24 месяца;
-- витрины продаж, клиентов, товаров и маркетинга;
-- 40+ аналитических SQL-запросов с `JOIN`, CTE и оконными функциями;
-- Power BI дашборд и его скриншоты;
-- автоматические проверки DDL, данных и метрик.
+## Что реализовано
 
-## Стек
+- 10 связанных таблиц `core` с ограничениями, индексами и защитой конкурентных возвратов;
+- детерминированный Python-генератор: 1 000 клиентов, 250 товаров, 8 000 заказов, 18 000 позиций, 8 400 оплат, 7 200 доставок и 500 возвратов;
+- четыре PostgreSQL view: `mart_sales`, `mart_customers`, `mart_products`, `mart_marketing`;
+- ровно 45 комментированных SQL-запросов: CTE, JOIN, FILTER, LAG, RANK, NTILE, running totals, cohort retention, RFM, ABC и seasonality;
+- Power BI build kit: 4 Power Query, 31 DAX-мера, тема, PBIDS и спецификация пяти страниц;
+- Python-контракты, SQL-регрессии, reconciliation и CI на PostgreSQL 16.
 
-PostgreSQL 16, SQL, Python (только тесты и генерация данных), Power BI, Docker Compose и GitHub Actions.
+## Архитектура
+
+```mermaid
+flowchart LR
+    G[Python generator] --> C[CSV: data/processed]
+    C --> S[(PostgreSQL core\n10 tables)]
+    S --> M1[mart_sales\norder item]
+    M1 --> M2[mart_customers\ncustomer]
+    M1 --> M3[mart_products\nproduct]
+    M1 --> M4[mart_marketing\nchannel x month]
+    M1 --> Q[45 analytical queries]
+    M2 --> Q
+    M3 --> Q
+    M4 --> Q
+    M1 --> BI[Power BI\nM + 31 DAX measures]
+    M2 --> BI
+    M3 --> BI
+    M4 --> BI
+```
+
+`core` сохраняет нормализованные события. Схема `mart` предоставляет устойчивые уровни детализации для аналитики и BI. Возвраты агрегируются до позиции заказа, а оплаты и доставки — до заказа, поэтому соединения не размножают финансовые показатели.
 
 ## Быстрый старт
 
-1. Скопируйте `.env.example` в `.env` и замените демонстрационный пароль.
-2. Запустите PostgreSQL: `docker compose up -d`.
-3. При первом запуске контейнер автоматически применит схему из `sql/01_schema`.
-4. Запустите локальные контрактные тесты: `python -m unittest discover -s tests -p "test_*.py" -v`.
-
-Для полной проверки DDL выполните SQL-тесты внутри запущенного контейнера:
+Требования: Python 3.11+, Docker с Compose и PowerShell. Команды выполняются из корня репозитория.
 
 ```powershell
-Get-Content -Raw tests/sql/001_schema_smoke.sql | docker compose exec -T postgres psql -U analytics -d ecommerce_analytics
-Get-Content -Raw tests/sql/002_schema_constraints.sql | docker compose exec -T postgres psql -U analytics -d ecommerce_analytics
-Get-Content -Raw tests/sql/003_review_invariants.sql | docker compose exec -T postgres psql -U analytics -d ecommerce_analytics
+Copy-Item .env.example .env
+# Замените change_me в .env на локальный пароль.
+
+python -m scripts.generate_demo_data
+docker compose up -d
+
+docker compose exec -T -w /workspace postgres psql -U analytics -d ecommerce_analytics -v ON_ERROR_STOP=1 -f sql/02_seed/001_load_demo_data.sql
+
+$marts = Get-ChildItem sql/03_marts/*.sql | Sort-Object Name
+foreach ($mart in $marts) {
+    docker compose exec -T -w /workspace postgres psql -U analytics -d ecommerce_analytics -v ON_ERROR_STOP=1 -f $mart.FullName.Replace((Get-Location).Path + '\', '').Replace('\', '/')
+}
 ```
 
-Подробное описание целей и этапов находится в [PROJECT_PLAN.md](PROJECT_PLAN.md).
+При первом создании volume контейнер сам применяет два DDL-файла из `sql/01_schema`. Если схема уже была создана старой версией проекта, сначала удалите только локальный demo-volume командой `docker compose down -v`, затем повторите запуск.
 
-## Статус
+Проверка результата:
 
-Готова первая версия операционной схемы PostgreSQL: 10 связанных таблиц, бизнес-ограничения, индексы, ER-диаграмма и автоматические проверки. Следующий этап — воспроизводимые демонстрационные данные.
+```powershell
+python -m unittest discover -s tests -p "test_*.py" -v
+
+$sqlTests = Get-ChildItem tests/sql/*.sql | Sort-Object Name
+foreach ($test in $sqlTests) {
+    docker compose exec -T -w /workspace postgres psql -U analytics -d ecommerce_analytics -v ON_ERROR_STOP=1 -f $test.FullName.Replace((Get-Location).Path + '\', '').Replace('\', '/')
+}
+```
+
+Запросы Q01–Q45 находятся в [sql/04_analytics_queries](sql/04_analytics_queries/). Каждый файл можно выполнить через тот же `psql -f` или открыть в SQL-клиенте.
+
+## Модель метрик
+
+Ключевая формула:
+
+```text
+Net Revenue = quantity × unit_price − discount_amount − completed_refund_amount
+Gross Profit = Net Revenue − cost_of_non_returned_units
+```
+
+Признанные продажи имеют статусы `paid`, `processing`, `shipped`, `delivered`, `refunded`; отменённые и созданные, но не оплаченные заказы дают нулевой финансовый вклад. Историческая себестоимость берётся из `order_items.unit_cost`, а не из текущего каталога. Полные определения приведены в [словаре метрик](docs/metrics_dictionary.md).
+
+## Power BI
+
+Каталог [powerbi](powerbi/) позволяет воспроизвести модель без хранения паролей: открыть PBIDS, загрузить четыре Power Query, создать Date table, добавить связи, вставить 31 DAX-меру и применить тему. Пошаговый порядок — в [BUILD_GUIDE.md](powerbi/BUILD_GUIDE.md), макет страниц — в [dashboard_description.md](docs/dashboard_description.md).
+
+Power BI-часть **not visually validated**, потому что Power BI Desktop отсутствует в текущей среде. Поэтому репозиторий честно не содержит выдуманных `.pbix` и скриншотов; их следует добавить только после refresh и визуальной сверки пяти страниц в Desktop.
+
+## Структура
+
+```text
+sql/01_schema/             DDL и индексы
+sql/02_seed/               загрузка CSV
+sql/03_marts/              4 аналитические витрины
+sql/04_analytics_queries/  Q01–Q45
+scripts/                   детерминированный генератор
+tests/                     Python- и PostgreSQL-проверки
+powerbi/                   M, DAX, тема, PBIDS, build guide
+docs/                      схема, метрики, dashboard, резюме
+```
+
+## Проверки и ограничения среды
+
+GitHub Actions поднимает PostgreSQL 16, генерирует и загружает данные, строит витрины, выполняет reconciliation и smoke-run всех 45 запросов. Локально Python-контракты и SQL parser проверяются без базы. Полный runtime PostgreSQL-прогон требует Docker или `psql`; визуальный прогон требует Power BI Desktop.
+
+Подробности модели: [ER-диаграмма](diagrams/er_diagram.md), [схема и витрины](docs/database_schema.md), [формулировки для портфолио](docs/resume_summary.md). Исходный замысел и критерии — в [PROJECT_PLAN.md](PROJECT_PLAN.md).
