@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS core.order_items (
     line_total numeric(14,2) GENERATED ALWAYS AS (
         round((quantity * unit_price) - discount_amount, 2)
     ) STORED,
+    return_guard_version bigint NOT NULL DEFAULT 0,
     created_at timestamptz NOT NULL DEFAULT current_timestamp,
     UNIQUE (order_id, product_id)
 );
@@ -177,6 +178,31 @@ CREATE TRIGGER trg_shipments_set_updated_at
 BEFORE UPDATE ON core.shipments
 FOR EACH ROW EXECUTE FUNCTION core.set_updated_at();
 
+CREATE OR REPLACE FUNCTION core.protect_returned_order_item()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM core.returns
+        WHERE order_item_id = OLD.order_item_id
+          AND return_status <> 'rejected'
+    ) THEN
+        RAISE EXCEPTION 'order item with returns cannot be repriced or resized'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_protect_returned_order_item ON core.order_items;
+CREATE TRIGGER trg_protect_returned_order_item
+BEFORE UPDATE OF quantity, unit_price, discount_amount
+ON core.order_items
+FOR EACH ROW EXECUTE FUNCTION core.protect_returned_order_item();
+
 CREATE OR REPLACE FUNCTION core.enforce_return_limits()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -187,11 +213,11 @@ DECLARE
     prior_returned_quantity integer;
     prior_refund_amount numeric(14,2);
 BEGIN
-    SELECT quantity, line_total
-    INTO purchased_quantity, purchased_amount
-    FROM core.order_items
+    UPDATE core.order_items
+    SET return_guard_version = return_guard_version + 1
     WHERE order_item_id = NEW.order_item_id
-    FOR UPDATE;
+    RETURNING quantity, line_total
+    INTO purchased_quantity, purchased_amount;
 
     IF NOT FOUND THEN
         RETURN NEW;
