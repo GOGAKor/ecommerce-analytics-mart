@@ -77,6 +77,37 @@ class SchemaContractTests(unittest.TestCase):
             with self.subTest(fragment=fragment):
                 self.assertIn(fragment, self.tables_sql)
 
+    def test_delivery_requires_a_shipment_timestamp(self) -> None:
+        self.assertIn(
+            "delivered_at is null or (shipped_at is not null and delivered_at >= shipped_at)",
+            self.tables_sql,
+        )
+
+    def test_historical_attribution_cannot_be_deleted(self) -> None:
+        self.assertIn(
+            "references core.marketing_channels(channel_id) on delete restrict",
+            self.tables_sql,
+        )
+        self.assertIn(
+            "references core.promocodes(promocode_id) on delete restrict",
+            self.tables_sql,
+        )
+
+    def test_return_limits_are_enforced_transactionally(self) -> None:
+        self.assertIn("create trigger trg_enforce_return_limits", self.tables_sql)
+        self.assertIn("for update", self.tables_sql)
+        self.assertIn("prior_returned_quantity + new.quantity", self.tables_sql)
+        self.assertIn("prior_refund_amount + new.refund_amount", self.tables_sql)
+
+    def test_updated_at_columns_have_automatic_triggers(self) -> None:
+        self.assertEqual(4, self.tables_sql.count("execute function core.set_updated_at()"))
+
+    def test_category_cannot_be_its_own_parent(self) -> None:
+        self.assertIn(
+            "parent_category_id is null or parent_category_id <> category_id",
+            self.tables_sql,
+        )
+
     def test_line_total_is_database_generated(self) -> None:
         self.assertRegex(
             self.tables_sql,

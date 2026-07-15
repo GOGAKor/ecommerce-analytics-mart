@@ -46,3 +46,4 @@ jobs:
         run: |
           psql -f tests/sql/001_schema_smoke.sql
           psql -f tests/sql/002_schema_constraints.sql
+          psql -f tests/sql/003_review_invariants.sql
