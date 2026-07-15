@@ -1,0 +1,59 @@
+"""Contracts for source-controlled Power BI build assets."""
+
+from __future__ import annotations
+
+import json
+import re
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+POWERBI = ROOT / "powerbi"
+
+
+class PowerBIAssetTests(unittest.TestCase):
+    def test_theme_is_valid_and_has_a_portfolio_palette(self) -> None:
+        theme = json.loads((POWERBI / "theme" / "ecommerce_theme.json").read_text(encoding="utf-8"))
+        self.assertEqual("E-commerce Analytics", theme["name"])
+        self.assertGreaterEqual(len(theme["dataColors"]), 8)
+        self.assertIn("background", theme)
+        self.assertIn("foreground", theme)
+
+    def test_connection_shortcut_has_no_credentials(self) -> None:
+        path = POWERBI / "ecommerce_analytics.pbids"
+        raw = path.read_text(encoding="utf-8")
+        connection = json.loads(raw)
+        self.assertEqual("0.1", connection["version"])
+        self.assertEqual(1, len(connection["connections"]))
+        self.assertEqual("Import", connection["connections"][0]["mode"])
+        self.assertNotRegex(raw.lower(), r"password|secret|token")
+
+    def test_four_power_query_sources_target_the_four_marts(self) -> None:
+        query_dir = POWERBI / "power_query"
+        files = sorted(query_dir.glob("*.pq"))
+        self.assertEqual(4, len(files))
+        combined = "\n".join(path.read_text(encoding="utf-8") for path in files).lower()
+        for mart in ("mart_sales", "mart_customers", "mart_products", "mart_marketing"):
+            self.assertIn(f"mart.{mart}", combined)
+        self.assertNotIn("password", combined)
+
+    def test_dax_catalog_contains_exactly_31_documented_measures(self) -> None:
+        dax = (POWERBI / "dax" / "measures.dax").read_text(encoding="utf-8")
+        markers = re.findall(r"^// M(\d{2}):", dax, flags=re.MULTILINE)
+        self.assertEqual([f"{number:02d}" for number in range(1, 32)], markers)
+        self.assertEqual(31, len(re.findall(r"^MEASURE ", dax, flags=re.MULTILINE)))
+        for function in ("DIVIDE(", "CALCULATE(", "DATEADD(", "DISTINCTCOUNT("):
+            self.assertIn(function, dax)
+
+    def test_build_guide_is_explicit_about_desktop_validation(self) -> None:
+        guide = (POWERBI / "BUILD_GUIDE.md").read_text(encoding="utf-8").lower()
+        self.assertIn("power bi desktop", guide)
+        self.assertIn("five pages", guide)
+        self.assertIn("not visually validated", guide)
+        self.assertIn("ecommerce_dashboard.pbix", guide)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
