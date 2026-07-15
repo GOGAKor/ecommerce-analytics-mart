@@ -42,7 +42,7 @@ WHERE is_recognized_sale
 GROUP BY category_id, category_name
 ORDER BY unit_return_rate_pct DESC NULLS LAST, category_id;
 
--- Q36: Are completed returns increasing over time?
+-- Q36: Which original sales cohorts produce the greatest completed-return exposure?
 -- Grain: one calendar month based on the original order month, suitable for sales reconciliation.
 SELECT
     month_start,

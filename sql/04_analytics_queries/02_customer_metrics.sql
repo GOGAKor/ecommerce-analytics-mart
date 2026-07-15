@@ -82,13 +82,20 @@ GROUP BY region, city
 ORDER BY lifetime_net_revenue DESC, region, city;
 
 -- Q17: What is monthly cohort retention after each customer's first purchase?
--- Grain: registration cohort month x integer months since registration; only recognized orders count.
-WITH customer_months AS (
+-- Grain: first-purchase cohort month x integer months since first purchase.
+WITH purchasing_customers AS (
+    SELECT
+        customer_id,
+        date_trunc('month', first_purchase_date)::date AS cohort_month,
+        date_trunc('month', analysis_date)::date AS analysis_month
+    FROM mart.mart_customers
+    WHERE first_purchase_date IS NOT NULL
+), customer_months AS (
     SELECT DISTINCT
         c.customer_id,
         c.cohort_month,
         s.month_start AS activity_month
-    FROM mart.mart_customers AS c
+    FROM purchasing_customers AS c
     JOIN mart.mart_sales AS s
       ON s.customer_id = c.customer_id
      AND s.is_recognized_sale
@@ -105,19 +112,43 @@ WITH customer_months AS (
     GROUP BY cohort_month, activity_month
 ), cohort_sizes AS (
     SELECT cohort_month, COUNT(*) AS cohort_size
-    FROM mart.mart_customers
+    FROM purchasing_customers
     GROUP BY cohort_month
+), cohort_limits AS (
+    SELECT
+        cohort_month,
+        (
+            EXTRACT(YEAR FROM AGE(MAX(analysis_month), cohort_month)) * 12
+            + EXTRACT(MONTH FROM AGE(MAX(analysis_month), cohort_month))
+        )::integer AS maximum_month_number
+    FROM purchasing_customers
+    GROUP BY cohort_month
+), cohort_grid AS (
+    SELECT
+        limits.cohort_month,
+        month_number.cohort_month_number
+    FROM cohort_limits AS limits
+    CROSS JOIN LATERAL generate_series(
+        0,
+        limits.maximum_month_number
+    ) AS month_number(cohort_month_number)
 )
 SELECT
-    a.cohort_month,
-    a.cohort_month_number,
-    a.active_customers,
+    grid.cohort_month,
+    grid.cohort_month_number,
+    COALESCE(a.active_customers, 0) AS active_customers,
     s.cohort_size,
-    ROUND(100.0 * a.active_customers / NULLIF(s.cohort_size, 0), 2) AS retention_pct
-FROM cohort_activity AS a
+    ROUND(
+        100.0 * COALESCE(a.active_customers, 0)
+        / NULLIF(s.cohort_size, 0),
+        2
+    ) AS retention_pct
+FROM cohort_grid AS grid
 JOIN cohort_sizes AS s USING (cohort_month)
-WHERE a.cohort_month_number >= 0
-ORDER BY a.cohort_month, a.cohort_month_number;
+LEFT JOIN cohort_activity AS a
+  ON a.cohort_month = grid.cohort_month
+ AND a.cohort_month_number = grid.cohort_month_number
+ORDER BY grid.cohort_month, grid.cohort_month_number;
 
 -- Q18: Which valuable customers are at risk as of the mart's deterministic analysis date?
 -- Grain: one purchasing customer with at least 90 recency days.

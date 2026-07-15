@@ -23,11 +23,24 @@ ORDER BY month_start;
 
 -- Q39: What is the three-month moving average of net revenue?
 -- Grain: one calendar month; the frame includes the current and two preceding months.
-WITH monthly_revenue AS (
+WITH monthly_revenue_raw AS (
     SELECT month_start, SUM(net_revenue) AS net_revenue
     FROM mart.mart_sales
     WHERE is_recognized_sale
     GROUP BY month_start
+), month_spine AS (
+    SELECT generate_series(
+        MIN(month_start)::timestamp,
+        MAX(month_start)::timestamp,
+        INTERVAL '1 month'
+    )::date AS month_start
+    FROM monthly_revenue_raw
+), monthly_revenue AS (
+    SELECT
+        spine.month_start,
+        COALESCE(raw.net_revenue, 0) AS net_revenue
+    FROM month_spine AS spine
+    LEFT JOIN monthly_revenue_raw AS raw USING (month_start)
 )
 SELECT
     month_start,
@@ -44,11 +57,24 @@ ORDER BY month_start;
 
 -- Q40: What is month-over-month (MoM) revenue growth?
 -- Grain: one calendar month; LAG and NULLIF safely handle the first or zero-revenue month.
-WITH monthly_revenue AS (
+WITH monthly_revenue_raw AS (
     SELECT month_start, SUM(net_revenue) AS net_revenue
     FROM mart.mart_sales
     WHERE is_recognized_sale
     GROUP BY month_start
+), month_spine AS (
+    SELECT generate_series(
+        MIN(month_start)::timestamp,
+        MAX(month_start)::timestamp,
+        INTERVAL '1 month'
+    )::date AS month_start
+    FROM monthly_revenue_raw
+), monthly_revenue AS (
+    SELECT
+        spine.month_start,
+        COALESCE(raw.net_revenue, 0) AS net_revenue
+    FROM month_spine AS spine
+    LEFT JOIN monthly_revenue_raw AS raw USING (month_start)
 ), with_previous AS (
     SELECT
         month_start,
@@ -159,21 +185,24 @@ WITH monthly_revenue AS (
         month_start,
         EXTRACT(YEAR FROM month_start)::integer AS year_number,
         EXTRACT(MONTH FROM month_start)::integer AS month_number,
-        net_revenue,
-        LAG(net_revenue) OVER (
-            PARTITION BY EXTRACT(MONTH FROM month_start)
-            ORDER BY month_start
-        ) AS prior_year_revenue
+        net_revenue
     FROM monthly_revenue
 )
 SELECT
-    year_number,
-    month_number,
-    ROUND(net_revenue, 2) AS net_revenue,
-    ROUND(prior_year_revenue, 2) AS prior_year_revenue,
-    ROUND(100.0 * (net_revenue - prior_year_revenue) / NULLIF(prior_year_revenue, 0), 2) AS yoy_growth_pct
-FROM seasonality
-ORDER BY year_number, month_number;
+    current_period.year_number,
+    current_period.month_number,
+    ROUND(current_period.net_revenue, 2) AS net_revenue,
+    ROUND(prior_period.net_revenue, 2) AS prior_year_revenue,
+    ROUND(
+        100.0 * (current_period.net_revenue - prior_period.net_revenue)
+        / NULLIF(prior_period.net_revenue, 0),
+        2
+    ) AS yoy_growth_pct
+FROM seasonality AS current_period
+LEFT JOIN seasonality AS prior_period
+  ON prior_period.month_start
+     = (current_period.month_start - INTERVAL '1 year')::date
+ORDER BY current_period.year_number, current_period.month_number;
 
 -- Q45: How concentrated is revenue among products along the cumulative revenue curve?
 -- Grain: one product ordered from highest to lowest revenue; useful for independent ABC validation.

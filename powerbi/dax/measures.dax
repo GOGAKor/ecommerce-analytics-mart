@@ -29,7 +29,7 @@ MEASURE 'Measures'[MoM Growth %] = VAR PreviousMonth = CALCULATE([Net Revenue], 
 MEASURE 'Measures'[YoY Growth %] = VAR PreviousYear = CALCULATE([Net Revenue], DATEADD('Date'[Date], -1, YEAR)) RETURN DIVIDE([Net Revenue] - PreviousYear, PreviousYear)
 
 // M11: Customers whose first purchase is in the selected period
-MEASURE 'Measures'[New Customers] = CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), NOT ISBLANK('mart_customers'[first_purchase_date]))
+MEASURE 'Measures'[New Customers] = VAR PeriodStart = MIN('Date'[Date]) VAR PeriodEnd = MAX('Date'[Date]) RETURN CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), FILTER('mart_customers', 'mart_customers'[first_purchase_date] >= PeriodStart && 'mart_customers'[first_purchase_date] <= PeriodEnd))
 
 // M12: Customers with at least two recognized orders
 MEASURE 'Measures'[Returning Customers] = CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), 'mart_customers'[is_repeat_customer] = TRUE())
@@ -85,8 +85,8 @@ MEASURE 'Measures'[Return Amount] = SUM('mart_sales'[return_amount])
 // M29: Cancelled orders divided by all created orders
 MEASURE 'Measures'[Cancel Rate %] = DIVIDE(SUM('mart_marketing'[cancelled_orders]), SUM('mart_marketing'[created_orders]))
 
-// M30: Delivery-day average weighted by delivered shipments
-MEASURE 'Measures'[Average Delivery Time] = DIVIDE(SUMX('mart_marketing', 'mart_marketing'[average_delivery_days] * 'mart_marketing'[delivered_shipments]), SUM('mart_marketing'[delivered_shipments]))
+// M30: Delivery-day average weighted by completed delivery intervals
+MEASURE 'Measures'[Average Delivery Time] = DIVIDE(SUMX('mart_marketing', 'mart_marketing'[average_delivery_days] * 'mart_marketing'[completed_delivery_intervals]), SUM('mart_marketing'[completed_delivery_intervals]))
 
 // M31: Successful completed attempts divided by all completed attempts
 MEASURE 'Measures'[Payment Success Rate %] = DIVIDE(SUM('mart_marketing'[successful_payments]), SUM('mart_marketing'[resolved_payment_attempts]))

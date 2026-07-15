@@ -66,10 +66,19 @@ ORDER BY cancel_rate_pct DESC NULLS LAST, month_start, channel_key;
 -- Q32: How material is unattributed traffic to the business?
 -- Grain: one portfolio-level row comparing unattributed channel_key 0 with all channels.
 SELECT
-    SUM(created_orders) FILTER (WHERE channel_key = 0) AS unattributed_created_orders,
-    ROUND(SUM(net_revenue) FILTER (WHERE channel_key = 0), 2) AS unattributed_net_revenue,
+    COALESCE(
+        SUM(created_orders) FILTER (WHERE channel_key = 0),
+        0
+    ) AS unattributed_created_orders,
     ROUND(
-        100.0 * SUM(net_revenue) FILTER (WHERE channel_key = 0)
+        COALESCE(SUM(net_revenue) FILTER (WHERE channel_key = 0), 0),
+        2
+    ) AS unattributed_net_revenue,
+    ROUND(
+        100.0 * COALESCE(
+            SUM(net_revenue) FILTER (WHERE channel_key = 0),
+            0
+        )
         / NULLIF(SUM(net_revenue), 0),
         2
     ) AS unattributed_revenue_share_pct

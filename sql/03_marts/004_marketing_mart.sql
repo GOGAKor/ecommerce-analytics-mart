@@ -111,6 +111,7 @@ SELECT
     SUM(om.resolved_payment_attempts) AS resolved_payment_attempts,
     SUM(om.successful_payments) AS successful_payments,
     SUM(om.delivered_shipments) AS delivered_shipments,
+    SUM(om.completed_delivery_intervals) AS completed_delivery_intervals,
     SUM(om.gross_revenue) AS gross_revenue,
     SUM(om.discount_amount) AS discount_amount,
     SUM(om.return_amount) AS return_amount,
