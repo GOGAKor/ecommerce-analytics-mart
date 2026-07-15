@@ -87,6 +87,12 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIn("'mart_marketing'[net_revenue]", channel_measures)
         self.assertIn("'mart_marketing'[recognized_orders]", channel_measures)
 
+        return_rate_measure = dax.split("// M27:", maxsplit=1)[1].split(
+            "// M28:", maxsplit=1
+        )[0]
+        self.assertIn("'mart_marketing'[returned_items]", return_rate_measure)
+        self.assertIn("'mart_marketing'[sold_items]", return_rate_measure)
+
 
 if __name__ == "__main__":
     unittest.main()
