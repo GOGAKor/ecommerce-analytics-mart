@@ -73,7 +73,13 @@ class AnalyticsCatalogTests(unittest.TestCase):
         for mart in ("mart_sales", "mart_customers", "mart_products", "mart_marketing"):
             self.assertIn(f"mart.{mart}", self.catalog_lower)
 
+    def test_cohort_retention_includes_zero_activity_months_until_analysis_date(self) -> None:
+        sql = (QUERY_DIR / "02_customer_metrics.sql").read_text(encoding="utf-8").lower()
+        q17 = sql.split("-- q17:", maxsplit=1)[1].split("-- q18:", maxsplit=1)[0]
+        self.assertIn("analysis_month", q17)
+        self.assertIn("generate_series", q17)
+        self.assertIn("coalesce(a.active_customers, 0)", q17)
+
 
 if __name__ == "__main__":
     unittest.main()
-
