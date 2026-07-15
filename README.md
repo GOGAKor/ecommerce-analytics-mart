@@ -78,7 +78,7 @@ Net Revenue = quantity × unit_price − discount_amount − completed_refund_am
 Gross Profit = Net Revenue − cost_of_non_returned_units
 ```
 
-Признанные продажи имеют статусы `paid`, `processing`, `shipped`, `delivered`, `refunded`; отменённые и созданные, но не оплаченные заказы дают нулевой финансовый вклад. Историческая себестоимость берётся из `order_items.unit_cost`, а не из текущего каталога. Полные определения приведены в [словаре метрик](docs/metrics_dictionary.md).
+Признанные продажи имеют статусы `paid`, `processing`, `shipped`, `delivered`, `refunded`; отменённые и созданные, но не оплаченные заказы дают нулевой финансовый вклад. `orders.order_status = 'refunded'` означает наличие завершённого возврата, а полный или частичный объём отражается отдельно в `payments.payment_status`. Историческая себестоимость берётся из `order_items.unit_cost`, а не из текущего каталога. Полные определения приведены в [словаре метрик](docs/metrics_dictionary.md).
 
 ## Power BI
 

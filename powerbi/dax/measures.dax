@@ -79,7 +79,7 @@ MEASURE 'Measures'[New Customers by Channel] = SUM('mart_marketing'[new_customer
 MEASURE 'Measures'[Repeat Rate by Channel %] = DIVIDE(SUM('mart_marketing'[repeat_orders]), SUM('mart_marketing'[recognized_orders]))
 
 // M27: Refunded units divided by sold units
-MEASURE 'Measures'[Return Rate %] = DIVIDE(SUM('mart_sales'[returned_quantity]), SUM('mart_sales'[sold_quantity]))
+MEASURE 'Measures'[Return Rate %] = DIVIDE(SUM('mart_marketing'[returned_items]), SUM('mart_marketing'[sold_items]))
 
 // M28: Completed refund amount
 MEASURE 'Measures'[Return Amount] = SUM('mart_sales'[return_amount])
