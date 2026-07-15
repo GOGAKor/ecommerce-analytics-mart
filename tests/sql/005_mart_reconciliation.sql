@@ -8,7 +8,7 @@ DECLARE
     mart_customers bigint;
     core_products bigint;
     mart_products bigint;
-    sales_revenue numeric;
+    total_sales_revenue numeric;
     customer_revenue numeric;
     product_revenue numeric;
     marketing_revenue numeric;
@@ -31,21 +31,24 @@ BEGIN
         RAISE EXCEPTION 'mart_products row count mismatch';
     END IF;
 
-    SELECT coalesce(sum(net_revenue), 0) INTO sales_revenue FROM mart.mart_sales;
+    SELECT coalesce(sum(net_revenue), 0)
+    INTO total_sales_revenue
+    FROM mart.mart_sales;
     SELECT coalesce(sum(lifetime_net_revenue), 0) INTO customer_revenue FROM mart.mart_customers;
     SELECT coalesce(sum(net_revenue), 0) INTO product_revenue FROM mart.mart_products;
     SELECT coalesce(sum(net_revenue), 0) INTO marketing_revenue FROM mart.mart_marketing;
 
-    IF sales_revenue <> customer_revenue
-       OR sales_revenue <> product_revenue
-       OR sales_revenue <> marketing_revenue THEN
+    IF total_sales_revenue <> customer_revenue
+       OR total_sales_revenue <> product_revenue
+       OR total_sales_revenue <> marketing_revenue THEN
         RAISE EXCEPTION 'net revenue does not reconcile across marts';
     END IF;
 
     IF EXISTS (
-        SELECT 1 FROM mart.mart_sales
-        WHERE net_revenue <> sales_revenue - return_amount
-           OR gross_profit <> net_revenue - net_cost
+        SELECT 1
+        FROM mart.mart_sales AS s
+        WHERE s.net_revenue <> s.sales_revenue - s.return_amount
+           OR s.gross_profit <> s.net_revenue - s.net_cost
     ) THEN
         RAISE EXCEPTION 'sales mart arithmetic contract failed';
     END IF;
@@ -68,4 +71,3 @@ BEGIN
     END IF;
 END
 $$;
-

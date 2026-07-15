@@ -89,5 +89,4 @@ MEASURE 'Measures'[Cancel Rate %] = DIVIDE(SUM('mart_marketing'[cancelled_orders
 MEASURE 'Measures'[Average Delivery Time] = DIVIDE(SUMX('mart_marketing', 'mart_marketing'[average_delivery_days] * 'mart_marketing'[delivered_shipments]), SUM('mart_marketing'[delivered_shipments]))
 
 // M31: Successful completed attempts divided by all completed attempts
-MEASURE 'Measures'[Payment Success Rate %] = DIVIDE(SUM('mart_marketing'[successful_payments]), SUM('mart_marketing'[payment_attempts]))
-
+MEASURE 'Measures'[Payment Success Rate %] = DIVIDE(SUM('mart_marketing'[successful_payments]), SUM('mart_marketing'[resolved_payment_attempts]))
