@@ -9,7 +9,7 @@ erDiagram
     CATEGORIES ||--o{ PRODUCTS : classifies
     MARKETING_CHANNELS o|--o{ ORDERS : attributes
     PROMOCODES o|--o{ ORDERS : discounts
-    ORDERS ||--|{ ORDER_ITEMS : contains
+    ORDERS ||--o{ ORDER_ITEMS : contains
     PRODUCTS ||--o{ ORDER_ITEMS : purchased_as
     ORDERS ||--o{ PAYMENTS : paid_by
     ORDERS ||--o| SHIPMENTS : fulfilled_by
@@ -75,4 +75,3 @@ erDiagram
         numeric refund_amount
     }
 ```
-

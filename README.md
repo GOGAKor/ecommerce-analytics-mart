@@ -22,6 +22,14 @@ PostgreSQL 16, SQL, Python (только тесты и генерация дан
 3. При первом запуске контейнер автоматически применит схему из `sql/01_schema`.
 4. Запустите локальные контрактные тесты: `python -m unittest discover -s tests -p "test_*.py" -v`.
 
+Для полной проверки DDL выполните SQL-тесты внутри запущенного контейнера:
+
+```powershell
+Get-Content -Raw tests/sql/001_schema_smoke.sql | docker compose exec -T postgres psql -U analytics -d ecommerce_analytics
+Get-Content -Raw tests/sql/002_schema_constraints.sql | docker compose exec -T postgres psql -U analytics -d ecommerce_analytics
+Get-Content -Raw tests/sql/003_review_invariants.sql | docker compose exec -T postgres psql -U analytics -d ecommerce_analytics
+```
+
 Подробное описание целей и этапов находится в [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
 ## Статус

@@ -20,7 +20,10 @@ CREATE TABLE IF NOT EXISTS core.categories (
     category_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     parent_category_id bigint REFERENCES core.categories(category_id) ON DELETE SET NULL,
     category_name varchar(150) NOT NULL UNIQUE CHECK (btrim(category_name) <> ''),
-    created_at timestamptz NOT NULL DEFAULT current_timestamp
+    created_at timestamptz NOT NULL DEFAULT current_timestamp,
+    CONSTRAINT categories_not_self_referencing CHECK (
+        parent_category_id IS NULL OR parent_category_id <> category_id
+    )
 );
 
 CREATE TABLE IF NOT EXISTS core.products (
@@ -43,6 +46,7 @@ CREATE TABLE IF NOT EXISTS core.marketing_channels (
     channel_type varchar(30) NOT NULL CHECK (
         channel_type IN ('organic', 'paid_search', 'paid_social', 'email', 'affiliate', 'referral', 'direct', 'marketplace')
     ),
+    is_active boolean NOT NULL DEFAULT true,
     created_at timestamptz NOT NULL DEFAULT current_timestamp
 );
 
@@ -64,8 +68,8 @@ CREATE TABLE IF NOT EXISTS core.promocodes (
 CREATE TABLE IF NOT EXISTS core.orders (
     order_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     customer_id bigint NOT NULL REFERENCES core.customers(customer_id) ON DELETE RESTRICT,
-    channel_id bigint REFERENCES core.marketing_channels(channel_id) ON DELETE SET NULL,
-    promocode_id bigint REFERENCES core.promocodes(promocode_id) ON DELETE SET NULL,
+    channel_id bigint REFERENCES core.marketing_channels(channel_id) ON DELETE RESTRICT,
+    promocode_id bigint REFERENCES core.promocodes(promocode_id) ON DELETE RESTRICT,
     order_date timestamptz NOT NULL DEFAULT current_timestamp,
     order_status varchar(30) NOT NULL DEFAULT 'new' CHECK (
         order_status IN ('new', 'pending_payment', 'paid', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded')
@@ -120,7 +124,7 @@ CREATE TABLE IF NOT EXISTS core.shipments (
     created_at timestamptz NOT NULL DEFAULT current_timestamp,
     updated_at timestamptz NOT NULL DEFAULT current_timestamp,
     CONSTRAINT shipments_delivery_sequence CHECK (
-        delivered_at IS NULL OR shipped_at IS NULL OR delivered_at >= shipped_at
+        delivered_at IS NULL OR (shipped_at IS NOT NULL AND delivered_at >= shipped_at)
     )
 );
 
@@ -143,10 +147,104 @@ CREATE TABLE IF NOT EXISTS core.returns (
     )
 );
 
+CREATE OR REPLACE FUNCTION core.set_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    NEW.updated_at := current_timestamp;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_customers_set_updated_at ON core.customers;
+CREATE TRIGGER trg_customers_set_updated_at
+BEFORE UPDATE ON core.customers
+FOR EACH ROW EXECUTE FUNCTION core.set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_products_set_updated_at ON core.products;
+CREATE TRIGGER trg_products_set_updated_at
+BEFORE UPDATE ON core.products
+FOR EACH ROW EXECUTE FUNCTION core.set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_orders_set_updated_at ON core.orders;
+CREATE TRIGGER trg_orders_set_updated_at
+BEFORE UPDATE ON core.orders
+FOR EACH ROW EXECUTE FUNCTION core.set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_shipments_set_updated_at ON core.shipments;
+CREATE TRIGGER trg_shipments_set_updated_at
+BEFORE UPDATE ON core.shipments
+FOR EACH ROW EXECUTE FUNCTION core.set_updated_at();
+
+CREATE OR REPLACE FUNCTION core.enforce_return_limits()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    purchased_quantity integer;
+    purchased_amount numeric(14,2);
+    prior_returned_quantity integer;
+    prior_refund_amount numeric(14,2);
+BEGIN
+    SELECT quantity, line_total
+    INTO purchased_quantity, purchased_amount
+    FROM core.order_items
+    WHERE order_item_id = NEW.order_item_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RETURN NEW;
+    END IF;
+
+    IF NEW.quantity > purchased_quantity THEN
+        RAISE EXCEPTION 'return quantity % exceeds purchased quantity %',
+            NEW.quantity, purchased_quantity
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.refund_amount > purchased_amount THEN
+        RAISE EXCEPTION 'refund amount % exceeds purchased line total %',
+            NEW.refund_amount, purchased_amount
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.return_status <> 'rejected' THEN
+        SELECT
+            COALESCE(sum(quantity), 0)::integer,
+            COALESCE(sum(refund_amount), 0)::numeric(14,2)
+        INTO prior_returned_quantity, prior_refund_amount
+        FROM core.returns
+        WHERE order_item_id = NEW.order_item_id
+          AND return_id IS DISTINCT FROM NEW.return_id
+          AND return_status <> 'rejected';
+
+        IF prior_returned_quantity + NEW.quantity > purchased_quantity THEN
+            RAISE EXCEPTION 'cumulative return quantity exceeds purchased quantity %',
+                purchased_quantity
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF prior_refund_amount + NEW.refund_amount > purchased_amount THEN
+            RAISE EXCEPTION 'cumulative refund exceeds purchased line total %',
+                purchased_amount
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_enforce_return_limits ON core.returns;
+CREATE TRIGGER trg_enforce_return_limits
+BEFORE INSERT OR UPDATE OF order_item_id, quantity, refund_amount, return_status
+ON core.returns
+FOR EACH ROW EXECUTE FUNCTION core.enforce_return_limits();
+
 COMMENT ON SCHEMA core IS 'Normalized operational data for the e-commerce analytics project';
 COMMENT ON TABLE core.order_items IS 'Order line facts with the sale price captured at purchase time';
 COMMENT ON COLUMN core.order_items.line_total IS 'Quantity multiplied by unit price, less the line discount';
-COMMENT ON TABLE core.returns IS 'Returns reference an order line so only purchased products can be returned';
+COMMENT ON TABLE core.returns IS 'Returns reference an order line and cannot cumulatively exceed its quantity or value';
 
 COMMIT;
-

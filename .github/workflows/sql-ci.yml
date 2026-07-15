@@ -31,11 +31,14 @@ jobs:
       PGDATABASE: ecommerce_analytics
       PGUSER: analytics
       PGPASSWORD: analytics_test_password
+      POSTGRES_PASSWORD: analytics_test_password
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
       - name: Run schema contract tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Apply schema
