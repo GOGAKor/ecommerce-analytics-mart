@@ -46,6 +46,12 @@ class PowerBIAssetTests(unittest.TestCase):
         for function in ("DIVIDE(", "CALCULATE(", "DATEADD(", "DISTINCTCOUNT("):
             self.assertIn(function, dax)
 
+        payment_measure = re.search(
+            r"// M31:.*?MEASURE .*?= (.*)", dax, flags=re.DOTALL
+        )
+        self.assertIsNotNone(payment_measure)
+        self.assertIn("[resolved_payment_attempts]", payment_measure.group(1))
+
     def test_build_guide_is_explicit_about_desktop_validation(self) -> None:
         guide = (POWERBI / "BUILD_GUIDE.md").read_text(encoding="utf-8").lower()
         self.assertIn("power bi desktop", guide)
@@ -56,4 +62,3 @@ class PowerBIAssetTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

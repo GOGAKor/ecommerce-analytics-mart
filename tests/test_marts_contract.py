@@ -85,8 +85,13 @@ class MartContractTests(unittest.TestCase):
             "recognized_orders",
             "new_customers",
             "repeat_orders",
+            "sold_items",
+            "returned_items",
+            "resolved_payment_attempts",
             "cancel_rate_pct",
             "return_rate_pct",
+            "payment_success_rate_pct",
+            "average_delivery_days",
         ):
             self.assertIn(field, sql)
         self.assertIn("group by month_start", sql)
@@ -94,4 +99,3 @@ class MartContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
