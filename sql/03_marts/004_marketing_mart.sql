@@ -3,17 +3,9 @@ BEGIN;
 CREATE SCHEMA IF NOT EXISTS mart;
 
 CREATE OR REPLACE VIEW mart.mart_marketing AS
-WITH order_metrics AS (
+WITH order_financials AS (
     SELECT
         s.order_id,
-        s.customer_id,
-        s.channel_id,
-        s.channel_name,
-        s.channel_type,
-        s.month_start,
-        MAX(s.order_timestamp) AS order_timestamp,
-        MAX(s.order_status) AS order_status,
-        BOOL_OR(s.is_recognized_sale) AS is_recognized_sale,
         SUM(s.sold_quantity) AS sold_items,
         SUM(s.returned_quantity) AS returned_items,
         SUM(s.gross_revenue) AS gross_revenue,
@@ -22,13 +14,36 @@ WITH order_metrics AS (
         SUM(s.net_revenue) AS net_revenue,
         SUM(s.gross_profit) AS gross_profit
     FROM mart.mart_sales AS s
-    GROUP BY
-        s.order_id,
-        s.customer_id,
-        s.channel_id,
-        s.channel_name,
-        s.channel_type,
-        s.month_start
+    GROUP BY s.order_id
+),
+order_metrics AS (
+    SELECT
+        o.order_id,
+        o.customer_id,
+        o.channel_id,
+        mc.channel_name,
+        mc.channel_type,
+        o.order_date AT TIME ZONE 'Europe/Moscow' AS order_timestamp,
+        date_trunc(
+            'month', o.order_date AT TIME ZONE 'Europe/Moscow'
+        )::date AS month_start,
+        o.order_status,
+        (
+            o.order_status IN (
+                'paid', 'processing', 'shipped', 'delivered', 'refunded'
+            )
+            AND order_financials.order_id IS NOT NULL
+        ) AS is_recognized_sale,
+        COALESCE(order_financials.sold_items, 0) AS sold_items,
+        COALESCE(order_financials.returned_items, 0) AS returned_items,
+        COALESCE(order_financials.gross_revenue, 0) AS gross_revenue,
+        COALESCE(order_financials.discount_amount, 0) AS discount_amount,
+        COALESCE(order_financials.return_amount, 0) AS return_amount,
+        COALESCE(order_financials.net_revenue, 0) AS net_revenue,
+        COALESCE(order_financials.gross_profit, 0) AS gross_profit
+    FROM core.orders AS o
+    LEFT JOIN core.marketing_channels AS mc USING (channel_id)
+    LEFT JOIN order_financials USING (order_id)
 ),
 payment_metrics AS (
     SELECT

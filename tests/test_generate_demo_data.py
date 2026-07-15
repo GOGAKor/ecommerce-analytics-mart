@@ -109,14 +109,8 @@ class DemoDataGenerationTests(unittest.TestCase):
                 "refunded",
             }
         }
-        refunded_orders = {
-            row["order_id"]
-            for row in self.dataset["orders"]
-            if row["order_status"] == "refunded"
-        }
-        for order_id in refunded_orders:
+        for order_id, refunded_amount in completed_refunds.items():
             payment = completed_payments[order_id]
-            refunded_amount = completed_refunds[order_id]
             self.assertGreater(refunded_amount, 0)
             if refunded_amount == order_totals[order_id]:
                 self.assertEqual("refunded", payment["payment_status"])

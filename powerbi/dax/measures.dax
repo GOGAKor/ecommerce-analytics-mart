@@ -1,3 +1,5 @@
+DEFINE
+
 // M01: Revenue after line discounts, before completed refunds
 MEASURE 'Measures'[Revenue] = SUM('mart_sales'[sales_revenue])
 
@@ -62,13 +64,13 @@ MEASURE 'Measures'[Product Return Rate %] = DIVIDE(SUM('mart_sales'[returned_qua
 MEASURE 'Measures'[Slow-moving Products] = CALCULATE(DISTINCTCOUNT('mart_products'[product_id]), 'mart_products'[is_slow_moving] = TRUE())
 
 // M22: Net revenue in the current channel context
-MEASURE 'Measures'[Revenue by Channel] = [Net Revenue]
+MEASURE 'Measures'[Revenue by Channel] = SUM('mart_marketing'[net_revenue])
 
 // M23: Recognized orders in the current channel context
-MEASURE 'Measures'[Orders by Channel] = [Orders]
+MEASURE 'Measures'[Orders by Channel] = SUM('mart_marketing'[recognized_orders])
 
 // M24: Average order value in the current channel context
-MEASURE 'Measures'[AOV by Channel] = [Average Order Value]
+MEASURE 'Measures'[AOV by Channel] = DIVIDE([Revenue by Channel], [Orders by Channel])
 
 // M25: First recognized purchases attributed to the current channel
 MEASURE 'Measures'[New Customers by Channel] = SUM('mart_marketing'[new_customers])
@@ -90,3 +92,6 @@ MEASURE 'Measures'[Average Delivery Time] = DIVIDE(SUMX('mart_marketing', 'mart_
 
 // M31: Successful completed attempts divided by all completed attempts
 MEASURE 'Measures'[Payment Success Rate %] = DIVIDE(SUM('mart_marketing'[successful_payments]), SUM('mart_marketing'[resolved_payment_attempts]))
+
+EVALUATE
+ROW("Measures defined for model update", 31)

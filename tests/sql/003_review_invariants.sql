@@ -84,6 +84,32 @@ BEGIN
     RETURNING order_item_id INTO order_item_id_value;
 
     BEGIN
+        INSERT INTO core.payments (
+            order_id,
+            payment_method,
+            payment_status,
+            amount
+        )
+        VALUES (order_id_value, 'card', 'succeeded', 200.00);
+        RAISE EXCEPTION 'successful payment without paid_at was accepted';
+    EXCEPTION
+        WHEN check_violation THEN NULL;
+    END;
+
+    BEGIN
+        INSERT INTO core.shipments (
+            order_id,
+            shipping_method,
+            shipment_status,
+            shipping_cost
+        )
+        VALUES (order_id_value, 'courier', 'delivered', 10.00);
+        RAISE EXCEPTION 'delivered shipment without timestamps was accepted';
+    EXCEPTION
+        WHEN check_violation THEN NULL;
+    END;
+
+    BEGIN
         INSERT INTO core.shipments (
             order_id,
             shipping_method,
@@ -93,6 +119,20 @@ BEGIN
         )
         VALUES (order_id_value, 'courier', 'delivered', now(), 10.00);
         RAISE EXCEPTION 'delivery without shipment timestamp was accepted';
+    EXCEPTION
+        WHEN check_violation THEN NULL;
+    END;
+
+    BEGIN
+        INSERT INTO core.returns (
+            order_item_id,
+            quantity,
+            return_reason,
+            return_status,
+            refund_amount
+        )
+        VALUES (order_item_id_value, 1, 'damaged', 'refunded', 50.00);
+        RAISE EXCEPTION 'refunded return without received_at was accepted';
     EXCEPTION
         WHEN check_violation THEN NULL;
     END;

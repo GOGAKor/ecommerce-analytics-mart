@@ -58,6 +58,54 @@ BEGIN
         RAISE EXCEPTION 'return exists for an ineligible order';
     END IF;
 
+    IF EXISTS (
+        SELECT 1
+        FROM core.orders AS o
+        LEFT JOIN core.order_items AS oi USING (order_id)
+        LEFT JOIN core.returns AS r
+          ON r.order_item_id = oi.order_item_id
+         AND r.return_status = 'refunded'
+        WHERE o.order_status = 'refunded'
+        GROUP BY o.order_id
+        HAVING coalesce(sum(r.refund_amount), 0) = 0
+    ) THEN
+        RAISE EXCEPTION 'refunded order has no completed refund';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM core.payments AS p
+        JOIN (
+            SELECT
+                oi.order_id,
+                sum(r.refund_amount) AS completed_refund_amount
+            FROM core.order_items AS oi
+            JOIN core.returns AS r USING (order_item_id)
+            WHERE r.return_status = 'refunded'
+            GROUP BY oi.order_id
+        ) AS refunds USING (order_id)
+        JOIN (
+            SELECT order_id, sum(line_total) AS order_total
+            FROM core.order_items
+            GROUP BY order_id
+        ) AS totals USING (order_id)
+        WHERE (
+            p.payment_status = 'succeeded'
+            AND refunds.completed_refund_amount > 0
+        ) OR (
+            p.payment_status = 'refunded'
+            AND refunds.completed_refund_amount <> totals.order_total
+        ) OR (
+            p.payment_status = 'partially_refunded'
+            AND (
+                refunds.completed_refund_amount <= 0
+                OR refunds.completed_refund_amount >= totals.order_total
+            )
+        )
+    ) THEN
+        RAISE EXCEPTION 'payment refund status disagrees with completed returns';
+    END IF;
+
     IF (SELECT count(DISTINCT customer_id) FROM core.orders) >= 8000 THEN
         RAISE EXCEPTION 'dataset does not contain repeat purchases';
     END IF;
@@ -75,4 +123,3 @@ BEGIN
     END IF;
 END
 $$;
-

@@ -108,7 +108,11 @@ CREATE TABLE IF NOT EXISTS core.payments (
     ),
     amount numeric(14,2) NOT NULL CHECK (amount > 0),
     paid_at timestamptz,
-    created_at timestamptz NOT NULL DEFAULT current_timestamp
+    created_at timestamptz NOT NULL DEFAULT current_timestamp,
+    CONSTRAINT payments_completion_timestamp CHECK (
+        payment_status NOT IN ('succeeded', 'partially_refunded', 'refunded')
+        OR paid_at IS NOT NULL
+    )
 );
 
 CREATE TABLE IF NOT EXISTS core.shipments (
@@ -127,6 +131,10 @@ CREATE TABLE IF NOT EXISTS core.shipments (
     updated_at timestamptz NOT NULL DEFAULT current_timestamp,
     CONSTRAINT shipments_delivery_sequence CHECK (
         delivered_at IS NULL OR (shipped_at IS NOT NULL AND delivered_at >= shipped_at)
+    ),
+    CONSTRAINT shipments_delivered_timestamp CHECK (
+        shipment_status <> 'delivered'
+        OR (shipped_at IS NOT NULL AND delivered_at IS NOT NULL)
     )
 );
 
@@ -146,6 +154,10 @@ CREATE TABLE IF NOT EXISTS core.returns (
     created_at timestamptz NOT NULL DEFAULT current_timestamp,
     CONSTRAINT returns_received_after_request CHECK (
         received_at IS NULL OR received_at >= requested_at
+    ),
+    CONSTRAINT returns_refund_completion CHECK (
+        return_status <> 'refunded'
+        OR (received_at IS NOT NULL AND refund_amount > 0)
     )
 );
 

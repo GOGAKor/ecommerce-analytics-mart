@@ -8,6 +8,8 @@ DECLARE
     mart_customers bigint;
     core_products bigint;
     mart_products bigint;
+    core_orders bigint;
+    marketing_orders bigint;
     total_sales_revenue numeric;
     customer_revenue numeric;
     product_revenue numeric;
@@ -29,6 +31,15 @@ BEGIN
     SELECT count(*) INTO mart_products FROM mart.mart_products;
     IF core_products <> mart_products THEN
         RAISE EXCEPTION 'mart_products row count mismatch';
+    END IF;
+
+    SELECT count(*) INTO core_orders FROM core.orders;
+    SELECT coalesce(sum(created_orders), 0)
+    INTO marketing_orders
+    FROM mart.mart_marketing;
+    IF core_orders <> marketing_orders THEN
+        RAISE EXCEPTION 'mart_marketing order count mismatch: core %, mart %',
+            core_orders, marketing_orders;
     END IF;
 
     SELECT coalesce(sum(net_revenue), 0)

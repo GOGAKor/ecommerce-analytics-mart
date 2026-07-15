@@ -29,11 +29,11 @@ ADDCOLUMNS (
 Mark it as the date table and add these one-to-many relationships with single-direction filtering:
 
 - `Date[Date]` → `mart_sales[order_date]`;
-- `Date[Date]` → `mart_marketing[month_start]` (month-start relationship; keep inactive if daily visuals use sales);
+- `Date[Date]` → `mart_marketing[month_start]` (active; marketing data is stored at month-start grain);
 - `mart_customers[customer_id]` → `mart_sales[customer_id]`;
 - `mart_products[product_id]` → `mart_sales[product_id]`.
 
-Create an empty `Measures` table and paste the 31 definitions from `dax/measures.dax`. Apply `theme/ecommerce_theme.json`.
+Create an empty `Measures` table. Open **DAX Query View**, paste the complete contents of `dax/measures.dax`, and choose **Update model with changes** to add the 31 query-scoped `DEFINE MEASURE` expressions to the model. Merely running the query does not persist them. This workflow follows Microsoft's [DAX Query View model-update flow](https://learn.microsoft.com/en-us/power-bi/transform-model/dax-query-view). Apply `theme/ecommerce_theme.json` after the measures appear in Model view.
 
 ## Report layout
 
@@ -59,4 +59,3 @@ Use a 16:9 canvas, a 24 px outer margin, an 8 px spacing grid, and consistent KP
 - Capture one screenshot for each of the five pages.
 
 After validation, save the final file as `powerbi/ecommerce_dashboard.pbix`. The PBIX is a convenience artifact; the SQL, M, DAX, theme, and documentation remain the reviewable sources.
-

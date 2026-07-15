@@ -358,6 +358,40 @@ def generate_payments(
     return payments
 
 
+def align_payment_refund_statuses(
+    payments: list[dict[str, Any]],
+    returns: list[dict[str, Any]],
+    items: list[dict[str, Any]],
+    totals: dict[int, Decimal],
+) -> list[dict[str, Any]]:
+    """Distinguish full and partial completed refunds without mutating rows."""
+    order_by_item = {row["order_item_id"]: row["order_id"] for row in items}
+    completed_refunds: dict[int, Decimal] = defaultdict(lambda: Decimal("0"))
+    for row in returns:
+        if row["return_status"] == "refunded":
+            completed_refunds[order_by_item[row["order_item_id"]]] += row[
+                "refund_amount"
+            ]
+
+    aligned: list[dict[str, Any]] = []
+    for row in payments:
+        if row["payment_status"] not in {"succeeded", "refunded"}:
+            aligned.append(dict(row))
+            continue
+        order_id = row["order_id"]
+        completed_amount = money(completed_refunds[order_id])
+        if completed_amount == 0:
+            aligned.append(dict(row))
+            continue
+        payment_status = (
+            "refunded"
+            if completed_amount == totals[order_id]
+            else "partially_refunded"
+        )
+        aligned.append({**row, "payment_status": payment_status})
+    return aligned
+
+
 def generate_shipments(
     rng: random.Random, orders: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
@@ -450,6 +484,7 @@ def generate_dataset(config: GenerationConfig = GenerationConfig()) -> dict[str,
     payments = generate_payments(rng, orders, totals)
     shipments = generate_shipments(rng, orders)
     returns = generate_returns(rng, config, orders, items, shipments)
+    payments = align_payment_refund_statuses(payments, returns, items, totals)
     dataset = {
         **references,
         "customers": public_rows(customers),
@@ -500,4 +535,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
