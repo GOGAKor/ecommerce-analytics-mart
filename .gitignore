@@ -1,0 +1,33 @@
+# Environment and credentials
+.env
+.env.*
+!.env.example
+
+# PostgreSQL runtime data
+.postgres-data/
+pgdata/
+
+# Python tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary exports
+*.log
+*.tmp
+data/processed/*.csv
+!data/processed/.gitkeep
+
+# Power BI temporary and backup files
+powerbi/*.pbit
+powerbi/*~
+
