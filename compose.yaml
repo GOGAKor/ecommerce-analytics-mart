@@ -11,7 +11,8 @@ services:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./sql:/docker-entrypoint-initdb.d:ro
+      - ./sql/01_schema/001_create_tables.sql:/docker-entrypoint-initdb.d/001_create_tables.sql:ro
+      - ./sql/01_schema/002_create_indexes.sql:/docker-entrypoint-initdb.d/002_create_indexes.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-analytics} -d ${POSTGRES_DB:-ecommerce_analytics}"]
       interval: 5s
@@ -20,4 +21,3 @@ services:
 
 volumes:
   postgres_data:
-

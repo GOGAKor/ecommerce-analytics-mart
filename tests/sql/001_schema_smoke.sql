@@ -45,13 +45,8 @@ INSERT INTO core.order_items (
 VALUES (:test_order_id, :test_product_id, 2, 100.00, 25.00)
 RETURNING order_item_id AS test_order_item_id, line_total AS actual_line_total \gset
 
-DO $$
-BEGIN
-    IF :'actual_line_total'::numeric <> 175.00::numeric THEN
-        RAISE EXCEPTION 'line_total contract failed: expected 175.00, got %', :'actual_line_total';
-    END IF;
-END
-$$;
+SELECT 1 / CASE WHEN :actual_line_total::numeric = 175.00::numeric THEN 1 ELSE 0 END
+    AS line_total_contract;
 
 INSERT INTO core.payments (order_id, payment_method, payment_status, amount, paid_at)
 VALUES (:test_order_id, 'card', 'succeeded', 175.00, now());
@@ -69,4 +64,3 @@ INSERT INTO core.returns (
 VALUES (:test_order_item_id, 1, 'damaged', 'requested', 87.50);
 
 ROLLBACK;
-

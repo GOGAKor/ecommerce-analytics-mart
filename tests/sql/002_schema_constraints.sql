@@ -1,6 +1,10 @@
 \set ON_ERROR_STOP on
 
+BEGIN;
+
 DO $$
+DECLARE
+    valid_customer_id bigint;
 BEGIN
     BEGIN
         INSERT INTO core.customers (first_name, last_name, email, city, region)
@@ -20,15 +24,18 @@ BEGIN
         WHEN foreign_key_violation THEN NULL;
     END;
 
+    INSERT INTO core.customers (first_name, last_name, email, city, region)
+    VALUES ('Status', 'Probe', 'status.probe@test.example', 'Moscow', 'Moscow')
+    RETURNING customer_id INTO valid_customer_id;
+
     BEGIN
         INSERT INTO core.orders (customer_id, order_status, delivery_city)
-        VALUES (-1, 'unknown_status', 'Moscow');
+        VALUES (valid_customer_id, 'unknown_status', 'Moscow');
         RAISE EXCEPTION 'order status constraint was not enforced';
     EXCEPTION
         WHEN check_violation THEN NULL;
-        WHEN foreign_key_violation THEN
-            RAISE EXCEPTION 'status must be validated before the foreign key probe';
     END;
 END
 $$;
 
+ROLLBACK;

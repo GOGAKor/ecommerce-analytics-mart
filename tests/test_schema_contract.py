@@ -28,7 +28,7 @@ EXPECTED_TABLES = {
 def normalized_sql(path: Path) -> str:
     if not path.exists():
         return ""
-    return re.sub(r"\s+", " ", path.read_text(encoding="utf-8").lower())
+    return re.sub(r"\s+", " ", path.read_text(encoding="utf-8").lower()).strip()
 
 
 class SchemaContractTests(unittest.TestCase):
@@ -105,4 +105,3 @@ class SchemaContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
