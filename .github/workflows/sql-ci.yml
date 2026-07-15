@@ -1,0 +1,46 @@
+name: SQL checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ecommerce_analytics
+          POSTGRES_USER: analytics
+          POSTGRES_PASSWORD: analytics_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U analytics -d ecommerce_analytics"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: ecommerce_analytics
+      PGUSER: analytics
+      PGPASSWORD: analytics_test_password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run schema contract tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Apply schema
+        run: |
+          psql -v ON_ERROR_STOP=1 -f sql/01_schema/001_create_tables.sql
+          psql -v ON_ERROR_STOP=1 -f sql/01_schema/002_create_indexes.sql
+      - name: Run schema SQL tests
+        run: |
+          psql -f tests/sql/001_schema_smoke.sql
+          psql -f tests/sql/002_schema_constraints.sql
+

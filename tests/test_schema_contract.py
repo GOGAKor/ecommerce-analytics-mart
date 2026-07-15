@@ -1,0 +1,108 @@
+"""Fast, dependency-free contract tests for the PostgreSQL schema."""
+
+from __future__ import annotations
+
+import re
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+TABLES_SQL = ROOT / "sql" / "01_schema" / "001_create_tables.sql"
+INDEXES_SQL = ROOT / "sql" / "01_schema" / "002_create_indexes.sql"
+
+EXPECTED_TABLES = {
+    "customers",
+    "categories",
+    "products",
+    "marketing_channels",
+    "promocodes",
+    "orders",
+    "order_items",
+    "payments",
+    "shipments",
+    "returns",
+}
+
+
+def normalized_sql(path: Path) -> str:
+    if not path.exists():
+        return ""
+    return re.sub(r"\s+", " ", path.read_text(encoding="utf-8").lower())
+
+
+class SchemaContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.tables_sql = normalized_sql(TABLES_SQL)
+        cls.indexes_sql = normalized_sql(INDEXES_SQL)
+
+    def test_schema_files_exist(self) -> None:
+        self.assertTrue(TABLES_SQL.is_file(), f"Missing {TABLES_SQL.relative_to(ROOT)}")
+        self.assertTrue(INDEXES_SQL.is_file(), f"Missing {INDEXES_SQL.relative_to(ROOT)}")
+
+    def test_all_domain_tables_are_created_idempotently(self) -> None:
+        created_tables = set(
+            re.findall(r"create table if not exists core\.([a-z_]+)", self.tables_sql)
+        )
+        self.assertEqual(EXPECTED_TABLES, created_tables)
+
+    def test_schema_is_applied_atomically(self) -> None:
+        self.assertRegex(self.tables_sql, r"^begin;")
+        self.assertRegex(self.tables_sql, r"commit;$")
+
+    def test_order_relationships_are_explicit(self) -> None:
+        expected_references = {
+            "core.customers(customer_id)",
+            "core.marketing_channels(channel_id)",
+            "core.promocodes(promocode_id)",
+            "core.orders(order_id)",
+            "core.products(product_id)",
+            "core.order_items(order_item_id)",
+        }
+        for reference in expected_references:
+            with self.subTest(reference=reference):
+                self.assertIn(f"references {reference}", self.tables_sql)
+
+    def test_business_invariants_are_encoded(self) -> None:
+        required_fragments = {
+            "quantity > 0",
+            "unit_price >= 0",
+            "discount_amount >= 0",
+            "discount_amount <= quantity * unit_price",
+            "delivered_at >= shipped_at",
+            "discount_value between 0 and 100",
+        }
+        for fragment in required_fragments:
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, self.tables_sql)
+
+    def test_line_total_is_database_generated(self) -> None:
+        self.assertRegex(
+            self.tables_sql,
+            r"line_total numeric\(14,2\).*generated always as.*quantity \* unit_price.*discount_amount.*stored",
+        )
+
+    def test_money_uses_exact_numeric_types(self) -> None:
+        self.assertNotRegex(self.tables_sql, r"\b(money|real|double precision)\b")
+        self.assertGreaterEqual(self.tables_sql.count("numeric(14,2)"), 8)
+
+    def test_foreign_keys_and_common_filters_are_indexed(self) -> None:
+        required_index_expressions = {
+            "lower(email)",
+            "orders (customer_id)",
+            "orders (order_date)",
+            "orders (order_status)",
+            "order_items (order_id)",
+            "order_items (product_id)",
+            "payments (order_id)",
+            "returns (order_item_id)",
+        }
+        for expression in required_index_expressions:
+            with self.subTest(expression=expression):
+                self.assertIn(expression, self.indexes_sql)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
