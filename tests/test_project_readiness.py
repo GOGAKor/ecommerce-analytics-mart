@@ -1,0 +1,76 @@
+"""Portfolio documentation and end-to-end CI contracts."""
+
+from __future__ import annotations
+
+import re
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(relative_path: str) -> str:
+    return (ROOT / relative_path).read_text(encoding="utf-8")
+
+
+class ProjectReadinessTests(unittest.TestCase):
+    def test_ci_executes_marts_reconciliation_and_query_smoke_suite(self) -> None:
+        workflow = read(".github/workflows/sql-ci.yml")
+        for path in (
+            "sql/03_marts/001_sales_mart.sql",
+            "sql/03_marts/004_marketing_mart.sql",
+            "tests/sql/005_mart_reconciliation.sql",
+            "tests/sql/006_analytics_smoke.sql",
+        ):
+            self.assertIn(path, workflow)
+
+    def test_readme_reports_the_delivered_scope_and_honest_bi_status(self) -> None:
+        readme = read("README.md").lower()
+        for fact in (
+            "18 000",
+            "8 000",
+            "45",
+            "31",
+            "mart_sales",
+            "mart_customers",
+            "mart_products",
+            "mart_marketing",
+            "not visually validated",
+        ):
+            self.assertIn(fact, readme)
+        self.assertIn("```mermaid", readme)
+        self.assertNotIn("следующий этап", readme)
+
+    def test_metric_dictionary_documents_every_dax_measure(self) -> None:
+        dictionary = read("docs/metrics_dictionary.md")
+        markers = re.findall(r"^\| M(\d{2}) \|", dictionary, flags=re.MULTILINE)
+        self.assertEqual([f"{number:02d}" for number in range(1, 32)], markers)
+        self.assertNotIn("будут добавляться", dictionary.lower())
+
+    def test_dashboard_spec_defines_five_pages_and_validation_boundary(self) -> None:
+        dashboard = read("docs/dashboard_description.md").lower()
+        for page in range(1, 6):
+            self.assertIn(f"page {page}", dashboard)
+        for concept in ("visuals", "slicers", "interactions", "not visually validated"):
+            self.assertIn(concept, dashboard)
+
+    def test_schema_docs_cover_all_marts_and_historical_unit_cost(self) -> None:
+        schema = read("docs/database_schema.md").lower()
+        for name in (
+            "mart_sales",
+            "mart_customers",
+            "mart_products",
+            "mart_marketing",
+            "unit_cost",
+        ):
+            self.assertIn(name, schema)
+
+    def test_resume_summary_exists_for_three_use_cases(self) -> None:
+        summary = read("docs/resume_summary.md").lower()
+        for heading in ("для резюме", "для github", "для собеседования"):
+            self.assertIn(heading, summary)
+
+
+if __name__ == "__main__":
+    unittest.main()
