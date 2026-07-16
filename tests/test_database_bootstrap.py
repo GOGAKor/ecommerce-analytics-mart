@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOTSTRAP = ROOT / "scripts" / "bootstrap_database.ps1"
+README = ROOT / "README.md"
 
 
 class DatabaseBootstrapTests(unittest.TestCase):
@@ -51,6 +52,12 @@ class DatabaseBootstrapTests(unittest.TestCase):
         positions = [self.script.find(step) for step in required_steps]
         self.assertNotIn(-1, positions)
         self.assertEqual(sorted(positions), positions)
+
+    def test_readme_documents_the_one_command_native_postgres_setup(self) -> None:
+        readme = README.read_text(encoding="utf-8")
+        self.assertIn("scripts/bootstrap_database.ps1", readme)
+        self.assertIn("POSTGRES_ADMIN_PASSWORD", readme)
+        self.assertIn("POSTGRES_PASSWORD", readme)
 
 
 if __name__ == "__main__":
