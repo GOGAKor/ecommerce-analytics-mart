@@ -37,14 +37,28 @@ flowchart LR
 
 ## Быстрый старт
 
-Требования: Python 3.11+, Docker с Compose и PowerShell. Команды выполняются из корня репозитория.
+Требования: Python 3.11+, PowerShell и PostgreSQL 15+ с `psql` **или** Docker с Compose. Команды выполняются из корня репозитория.
+
+### Нативный PostgreSQL
+
+Если PostgreSQL уже установлен и запущен, весь pipeline выполняется одной командой:
+
+```powershell
+./scripts/bootstrap_database.ps1
+```
+
+Скрипт безопасно запросит пароль администратора и новый пароль роли `analytics`, затем создаст базу `ecommerce_analytics`, сгенерирует данные, применит DDL и индексы, загрузит seed, построит четыре витрины и выполнит шесть SQL-наборов проверок. Пароли не записываются в репозиторий и не передаются в аргументах `psql`.
+
+Для неинтерактивного локального запуска пароли можно заранее передать только через переменные процесса `POSTGRES_ADMIN_PASSWORD` и `POSTGRES_PASSWORD`; не сохраняйте пароль администратора в `.env` или командной истории.
+
+### Docker Compose
 
 ```powershell
 Copy-Item .env.example .env
-# Замените change_me в .env на локальный пароль.
+# Замените change_me в .env на уникальный локальный пароль.
 
 python -m scripts.generate_demo_data
-docker compose up -d
+docker compose up -d --wait
 
 docker compose exec -T -w /workspace postgres psql -U analytics -d ecommerce_analytics -v ON_ERROR_STOP=1 -f sql/02_seed/001_load_demo_data.sql
 
@@ -54,9 +68,9 @@ foreach ($mart in $marts) {
 }
 ```
 
-При первом создании volume контейнер сам применяет два DDL-файла из `sql/01_schema`. Если схема уже была создана старой версией проекта, сначала удалите только локальный demo-volume командой `docker compose down -v`, затем повторите запуск.
+При первом создании volume контейнер сам применяет два DDL-файла из `sql/01_schema`. Если схема уже была создана старой версией проекта, сначала удалите только локальный demo-volume командой `docker compose down -v`, затем повторите запуск. Эта команда удаляет только демонстрационные данные текущего Compose-проекта.
 
-Проверка результата:
+Python-проверки запускаются отдельно; PostgreSQL integration tests уже входят в нативный bootstrap:
 
 ```powershell
 python -m unittest discover -s tests -p "test_*.py" -v
