@@ -27,7 +27,8 @@ class DatabaseBootstrapTests(unittest.TestCase):
         self.assertIn("Get-Command psql", self.script)
 
     def test_credentials_are_prompted_securely_and_not_written_to_commands(self) -> None:
-        self.assertGreaterEqual(self.script.count("Read-Host -AsSecureString"), 2)
+        self.assertIn("Read-Host -AsSecureString", self.script)
+        self.assertGreaterEqual(self.script.count("Get-DatabasePassword"), 3)
         self.assertIn("$env:PGPASSWORD", self.script)
         self.assertIn("finally", self.normalized)
         self.assertNotIn("--password=", self.normalized)
