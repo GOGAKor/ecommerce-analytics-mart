@@ -34,11 +34,34 @@ class DatabaseBootstrapTests(unittest.TestCase):
         self.assertIn("finally", self.normalized)
         self.assertNotIn("--password=", self.normalized)
 
-    def test_bootstrap_creates_role_and_database_idempotently(self) -> None:
+    def test_bootstrap_creates_missing_role_and_database(self) -> None:
         self.assertIn("CREATE ROLE", self.script)
-        self.assertIn("ALTER ROLE", self.script)
         self.assertIn("CREATE DATABASE", self.script)
         self.assertIn("\\gexec", self.script)
+
+    def test_existing_database_requires_explicit_destructive_reset(self) -> None:
+        self.assertIn("[switch]$ResetData", self.script)
+        self.assertIn("$databaseExists -and -not $ResetData", self.script)
+        self.assertLess(
+            self.script.find("$databaseExists -and -not $ResetData"),
+            self.script.find("sql/02_seed/001_load_demo_data.sql"),
+        )
+
+    def test_existing_role_password_is_changed_only_by_explicit_request(self) -> None:
+        self.assertIn("[switch]$ResetRolePassword", self.script)
+        self.assertIn("if ($ResetRolePassword)", self.script)
+        self.assertIn("ALTER ROLE", self.script)
+
+    def test_admin_and_reserved_resources_cannot_be_application_targets(self) -> None:
+        self.assertIn("$AppUser -eq $AdminUser", self.script)
+        self.assertIn("$AppUser -match '^pg_'", self.script)
+        self.assertIn("@('postgres', 'template0', 'template1')", self.script)
+
+    def test_skip_generation_does_not_require_python(self) -> None:
+        skip_guard = self.script.find("if (-not $SkipDataGeneration)")
+        python_lookup = self.script.find("Get-Command python")
+        self.assertNotEqual(-1, skip_guard)
+        self.assertGreater(python_lookup, skip_guard)
 
     def test_bootstrap_runs_the_complete_database_pipeline(self) -> None:
         required_steps = (
