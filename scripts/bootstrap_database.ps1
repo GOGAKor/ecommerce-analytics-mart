@@ -137,6 +137,13 @@ SELECT
     || ',' ||
     CASE WHEN EXISTS (
         SELECT 1 FROM pg_database WHERE datname = :'app_database'
+    ) THEN '1' ELSE '0' END
+    || ',' ||
+    CASE WHEN EXISTS (
+        SELECT 1
+        FROM pg_roles
+        WHERE rolname = :'app_user'
+          AND (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
     ) THEN '1' ELSE '0' END;
 '@
 
@@ -145,13 +152,14 @@ SELECT
         -ApplicationPassword $ApplicationPassword `
         -Sql $stateSql
     $stateLine = (@($stateOutput) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Last 1).Trim()
-    if ($stateLine -notmatch '^(?<role>[01]),(?<database>[01])$') {
+    if ($stateLine -notmatch '^(?<role>[01]),(?<database>[01]),(?<privileged>[01])$') {
         throw "Unexpected PostgreSQL preflight result: '$stateLine'"
     }
 
     return [pscustomobject]@{
         RoleExists = $Matches.role -eq '1'
         DatabaseExists = $Matches.database -eq '1'
+        RolePrivileged = $Matches.privileged -eq '1'
     }
 }
 
@@ -223,6 +231,9 @@ try {
     $objectState = Get-AdminObjectState `
         -AdminPassword $adminPassword `
         -ApplicationPassword $appPassword
+    if ($objectState.RolePrivileged) {
+        throw "Existing role '$AppUser' is privileged and cannot be used as the application role"
+    }
     $databaseExists = $objectState.DatabaseExists
     if ($databaseExists -and -not $ResetData) {
         throw "Database '$Database' already exists. Re-run with -ResetData only if its demo data may be replaced."
