@@ -57,6 +57,17 @@ class DatabaseBootstrapTests(unittest.TestCase):
         self.assertIn("$AppUser -match '^pg_'", self.script)
         self.assertIn("@('postgres', 'template0', 'template1')", self.script)
 
+    def test_existing_privileged_role_cannot_be_application_target(self) -> None:
+        for attribute in (
+            "rolsuper",
+            "rolcreaterole",
+            "rolcreatedb",
+            "rolreplication",
+            "rolbypassrls",
+        ):
+            self.assertIn(attribute, self.script)
+        self.assertIn("$objectState.RolePrivileged", self.script)
+
     def test_skip_generation_does_not_require_python(self) -> None:
         skip_guard = self.script.find("if (-not $SkipDataGeneration)")
         python_lookup = self.script.find("Get-Command python")
