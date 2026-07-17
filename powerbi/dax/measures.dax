@@ -93,5 +93,14 @@ MEASURE 'Measures'[Average Delivery Time] = DIVIDE(SUMX('mart_marketing', 'mart_
 // M31: Successful completed attempts divided by all completed attempts
 MEASURE 'Measures'[Payment Success Rate %] = DIVIDE(SUM('mart_marketing'[successful_payments]), SUM('mart_marketing'[resolved_payment_attempts]))
 
+// M32: Purchasing customers active in the selected cohort age
+MEASURE 'Measures'[Cohort Active Customers] = CALCULATE(DISTINCTCOUNT('mart_sales'[customer_id]), 'mart_sales'[is_recognized_sale] = TRUE())
+
+// M33: Customers who made a recognized purchase in cohort month zero
+MEASURE 'Measures'[Cohort Size] = CALCULATE([Cohort Active Customers], REMOVEFILTERS('mart_sales'[cohort_age_months]), 'mart_sales'[cohort_age_months] = 0)
+
+// M34: Active cohort customers divided by the original cohort size
+MEASURE 'Measures'[Cohort Retention %] = DIVIDE([Cohort Active Customers], [Cohort Size])
+
 EVALUATE
-ROW("Measures defined for model update", 31)
+ROW("Measures defined for model update", 34)

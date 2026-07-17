@@ -35,6 +35,9 @@
 | M29 | Cancel Rate % | `Cancelled Orders / Created Orders` | `mart_marketing` | Доля отменённых заказов. |
 | M30 | Average Delivery Time | Взвешенное среднее дней доставки | `mart_marketing` | Средняя длительность завершённой доставки. |
 | M31 | Payment Success Rate % | `Successful / Resolved Attempts` | `mart_marketing` | Доля завершённых попыток оплаты с финансово успешным исходом. |
+| M32 | Cohort Active Customers | `DISTINCTCOUNT(customer_id)` для признанных продаж в выбранном возрасте когорты | `mart_sales` | Покупатели когорты, совершившие признанную покупку в выбранном месяце жизни когорты. |
+| M33 | Cohort Size | Активные покупатели когорты при `cohort_age_months = 0` | `mart_sales` | Исходный размер когорты в месяце первой признанной покупки. |
+| M34 | Cohort Retention % | `Cohort Active Customers / Cohort Size` | `mart_sales` | Доля исходной когорты, вернувшаяся за признанной покупкой через заданное число месяцев. |
 
 ## Правила интерпретации
 

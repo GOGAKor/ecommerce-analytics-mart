@@ -10,7 +10,7 @@ End-to-end портфолио-проект аналитики интернет-�
 - детерминированный Python-генератор: 1 000 клиентов, 250 товаров, 8 000 заказов, 18 000 позиций, 8 400 оплат, 7 200 доставок и 500 возвратов;
 - четыре PostgreSQL view: `mart_sales`, `mart_customers`, `mart_products`, `mart_marketing`;
 - ровно 45 комментированных SQL-запросов: CTE, JOIN, FILTER, LAG, RANK, NTILE, running totals, cohort retention, RFM, ABC и seasonality;
-- Power BI build kit: 4 Power Query, 31 DAX-мера, тема, PBIDS и спецификация пяти страниц;
+- Power BI build kit: 4 Power Query, 34 DAX-меры, тема, PBIDS и спецификация пяти страниц;
 - Python-контракты, SQL-регрессии, reconciliation и CI на PostgreSQL 16.
 
 ## Архитектура
@@ -27,7 +27,7 @@ flowchart LR
     M2 --> Q
     M3 --> Q
     M4 --> Q
-    M1 --> BI[Power BI\nM + 31 DAX measures]
+    M1 --> BI[Power BI\nM + 34 DAX measures]
     M2 --> BI
     M3 --> BI
     M4 --> BI
@@ -98,7 +98,7 @@ Gross Profit = Net Revenue − cost_of_non_returned_units
 
 ## Power BI
 
-Каталог [powerbi](powerbi/) позволяет воспроизвести модель без хранения паролей: открыть PBIDS, загрузить четыре Power Query, создать Date table, добавить связи, вставить 31 DAX-меру и применить тему. Пошаговый порядок — в [BUILD_GUIDE.md](powerbi/BUILD_GUIDE.md), макет страниц — в [dashboard_description.md](docs/dashboard_description.md).
+Каталог [powerbi](powerbi/) позволяет воспроизвести модель без хранения паролей: открыть PBIDS, загрузить четыре Power Query, создать Date table, добавить связи, вставить 34 DAX-меры и применить тему. Пошаговый порядок — в [BUILD_GUIDE.md](powerbi/BUILD_GUIDE.md), макет страниц — в [dashboard_description.md](docs/dashboard_description.md).
 
 Power BI-часть **not visually validated**, потому что Power BI Desktop отсутствует в текущей среде. Поэтому репозиторий честно не содержит выдуманных `.pbix` и скриншотов; их следует добавить только после refresh и визуальной сверки пяти страниц в Desktop.
 

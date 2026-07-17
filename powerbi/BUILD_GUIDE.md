@@ -33,7 +33,7 @@ Mark it as the date table and add these one-to-many relationships with single-di
 - `mart_customers[customer_id]` → `mart_sales[customer_id]`;
 - `mart_products[product_id]` → `mart_sales[product_id]`.
 
-Create an empty `Measures` table. Open **DAX Query View**, paste the complete contents of `dax/measures.dax`, and choose **Update model with changes** to add the 31 query-scoped `DEFINE MEASURE` expressions to the model. Merely running the query does not persist them. This workflow follows Microsoft's [DAX Query View model-update flow](https://learn.microsoft.com/en-us/power-bi/transform-model/dax-query-view). Apply `theme/ecommerce_theme.json` after the measures appear in Model view.
+Create an empty `Measures` table. Open **DAX Query View**, paste the complete contents of `dax/measures.dax`, and choose **Update model with changes** to add the 34 query-scoped `DEFINE MEASURE` expressions to the model. Merely running the query does not persist them. The final three measures use the `cohort_month`, `activity_month`, and `cohort_age_months` calculated columns created by `scripts/apply_model.ps1`. This workflow follows Microsoft's [DAX Query View model-update flow](https://learn.microsoft.com/en-us/power-bi/transform-model/dax-query-view). Apply `theme/ecommerce_theme.json` after the measures appear in Model view.
 
 ## Report layout
 

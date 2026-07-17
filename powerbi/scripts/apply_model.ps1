@@ -53,6 +53,32 @@ function Add-SingleColumnRelationship {
     $Model.Relationships.Add($relationship)
 }
 
+function Set-CalculatedColumn {
+    param(
+        [Microsoft.AnalysisServices.Tabular.Table]$Table,
+        [string]$Name,
+        [string]$Expression,
+        [Microsoft.AnalysisServices.Tabular.DataType]$DataType,
+        [string]$FormatString = ''
+    )
+
+    $column = $Table.Columns.Find($Name)
+    if ($null -eq $column) {
+        $column = [Microsoft.AnalysisServices.Tabular.CalculatedColumn]::new()
+        $column.Name = $Name
+        $Table.Columns.Add($column) | Out-Null
+    }
+    if ($column -isnot [Microsoft.AnalysisServices.Tabular.CalculatedColumn]) {
+        throw "Column '$($Table.Name)[$Name]' exists but is not a calculated column."
+    }
+
+    $column.Expression = $Expression
+    $column.DataType = $DataType
+    $column.SummarizeBy = [Microsoft.AnalysisServices.Tabular.AggregateFunction]::None
+    $column.FormatString = $FormatString
+    return $column
+}
+
 function Get-MeasureFormatString {
     param([string]$Name)
 
@@ -65,7 +91,8 @@ function Get-MeasureFormatString {
         'Gross Margin %', 'MoM Growth %', 'YoY Growth %',
         'Repeat Purchase Rate %', 'Category Revenue Share %',
         'Product Return Rate %', 'Repeat Rate by Channel %',
-        'Return Rate %', 'Cancel Rate %', 'Payment Success Rate %'
+        'Return Rate %', 'Cancel Rate %', 'Payment Success Rate %',
+        'Cohort Retention %'
     )
 
     if ($Name -in $currencyMeasures) { return '#,0' }
@@ -125,6 +152,18 @@ try {
     Add-SingleColumnRelationship -Model $model -Name 'rel_sales_product' `
         -FromColumn $sales.Columns['product_id'] -ToColumn $products.Columns['product_id']
 
+    Set-CalculatedColumn -Table $sales -Name 'cohort_month' `
+        -Expression 'DATE(YEAR(RELATED(''mart_customers''[cohort_month])), MONTH(RELATED(''mart_customers''[cohort_month])), 1)' `
+        -DataType ([Microsoft.AnalysisServices.Tabular.DataType]::DateTime) `
+        -FormatString 'yyyy-MM' | Out-Null
+    Set-CalculatedColumn -Table $sales -Name 'activity_month' `
+        -Expression 'DATE(YEAR(''mart_sales''[order_date]), MONTH(''mart_sales''[order_date]), 1)' `
+        -DataType ([Microsoft.AnalysisServices.Tabular.DataType]::DateTime) `
+        -FormatString 'yyyy-MM' | Out-Null
+    Set-CalculatedColumn -Table $sales -Name 'cohort_age_months' `
+        -Expression 'DATEDIFF(''mart_sales''[cohort_month], ''mart_sales''[activity_month], MONTH)' `
+        -DataType ([Microsoft.AnalysisServices.Tabular.DataType]::Int64) | Out-Null
+
     $date.Partitions[0].Source.Expression = @'
 ADDCOLUMNS (
     CALENDAR (DATE(2024, 1, 1), DATE(2025, 12, 31)),
@@ -146,6 +185,7 @@ ADDCOLUMNS (
         $date.Columns.Add($monthSort)
     }
     $date.Columns['Date'].FormatString = 'dd.MM.yyyy'
+    $date.Columns['Date'].IsKey = $true
     $date.Columns['Month'].SortByColumn = $date.Columns['Month Sort']
     $date.DataCategory = 'Time'
 
@@ -171,7 +211,7 @@ ADDCOLUMNS (
     }
 
     foreach ($existingMeasure in @($measuresTable.Measures)) {
-        $measuresTable.Measures.Remove($existingMeasure)
+        $measuresTable.Measures.Remove($existingMeasure) | Out-Null
     }
 
     $measureText = Get-Content -Raw -LiteralPath $MeasuresPath
@@ -179,8 +219,8 @@ ADDCOLUMNS (
         $measureText,
         "(?m)^MEASURE 'Measures'\[(?<name>[^]]+)\] = (?<expression>.+)$"
     )
-    if ($matches.Count -ne 31) {
-        throw "Expected 31 measures in $MeasuresPath, found $($matches.Count)."
+    if ($matches.Count -ne 34) {
+        throw "Expected 34 measures in $MeasuresPath, found $($matches.Count)."
     }
 
     foreach ($match in $matches) {
