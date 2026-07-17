@@ -283,13 +283,18 @@ class PowerBIAssetTests(unittest.TestCase):
             page = next(
                 page for page in layout["sections"] if page["displayName"] == page_name
             )
-            visual = next(
+            visuals = [
                 json.loads(container["config"])["singleVisual"]
                 for container in page["visualContainers"]
-                if revenue_ref in json.loads(container["config"])["singleVisual"]
-                .get("projections", {})
-                .get("Y", [])
-                .__str__()
+            ]
+            visual = next(
+                candidate
+                for candidate in visuals
+                if revenue_ref
+                in [
+                    projection["queryRef"]
+                    for projection in candidate.get("projections", {}).get("Y", [])
+                ]
             )
 
             self.assertEqual("lineClusteredColumnComboChart", visual["visualType"])

@@ -16,7 +16,7 @@
 
 Бизнес-вопрос: когда и где растут продажи, средний чек и маржинальность?
 
-- Visuals: KPI cards `MoM Growth %`, `YoY Growth %`, `Product Return Rate %`, `Cancel Rate %`; line chart `Net Revenue` + `Orders` by `Date[Month]`.
+- Visuals: KPI cards `MoM Growth %`, `YoY Growth %`, `Product Return Rate %`, `Cancel Rate %`; line and clustered-column combo chart by `Date[Month]`, with `Net Revenue` on the primary column axis and `Orders` on the secondary line axis.
 - Slicer: `Date[Month]`.
 - Interactions: месяц пересчитывает темпы роста, возвраты, отмены и график.
 
@@ -40,7 +40,7 @@
 
 Бизнес-вопрос: какие каналы приводят качественные заказы и где возникают операционные потери?
 
-- Visuals: KPI cards `Revenue by Channel`, `Orders by Channel`, `Payment Success Rate %`, `Average Delivery Time`; clustered bar chart `Revenue by Channel` + `Orders by Channel` by `channel_name`.
+- Visuals: KPI cards `Revenue by Channel`, `Orders by Channel`, `Payment Success Rate %`, `Average Delivery Time`; line and clustered-column combo chart by `channel_name`, with `Revenue by Channel` on the primary column axis and `Orders by Channel` on the secondary line axis.
 - Slicer: `mart_marketing[channel_name]`.
 - Interactions: выбор канала фильтрует карточки и канальный bar chart; все метрики берутся из `mart_marketing`.
 

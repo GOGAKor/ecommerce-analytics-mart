@@ -70,6 +70,7 @@ The delivered PBIX passed this checklist. Re-run it after changing SQL marts, Po
 - There are no ambiguous relationships or bidirectional filters.
 - Month names sort by month number.
 - Percentages and currency use consistent formats.
+- Mixed-scale revenue/order visuals use combo charts with orders on the secondary line axis; neither series is flattened by the other's scale.
 - Empty states show zero or a clear blank rather than an error.
 - The report-level `Is Complete Month = true` filter is present and no visual exposes an incomplete trailing month.
 - Capture one screenshot for each of the five pages.
