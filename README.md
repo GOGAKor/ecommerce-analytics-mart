@@ -1,6 +1,6 @@
 # E-commerce Analytics Mart
 
-End-to-end портфолио-проект аналитики интернет-магазина: от защищённой операционной схемы PostgreSQL и воспроизводимых данных до четырёх согласованных витрин, 45 бизнес-запросов и Power BI build kit.
+End-to-end портфолио-проект аналитики интернет-магазина: от защищённой операционной схемы PostgreSQL и воспроизводимых данных до четырёх согласованных витрин, 45 бизнес-запросов и desktop-validated Power BI отчёта.
 
 Проект отвечает на вопросы о выручке, прибыли, среднем чеке, удержании клиентов, RFM-сегментах, ABC-классификации, возвратах, эффективности каналов, оплатах и доставке. Демо-набор охватывает 2024–2025 годы и содержит 8 000 заказов и 18 000 позиций.
 
@@ -10,7 +10,7 @@ End-to-end портфолио-проект аналитики интернет-�
 - детерминированный Python-генератор: 1 000 клиентов, 250 товаров, 8 000 заказов, 18 000 позиций, 8 400 оплат, 7 200 доставок и 500 возвратов;
 - четыре PostgreSQL view: `mart_sales`, `mart_customers`, `mart_products`, `mart_marketing`;
 - ровно 45 комментированных SQL-запросов: CTE, JOIN, FILTER, LAG, RANK, NTILE, running totals, cohort retention, RFM, ABC и seasonality;
-- Power BI build kit: 4 Power Query, 34 DAX-меры, тема, PBIDS и спецификация пяти страниц;
+- desktop-validated Power BI отчёт: 5 страниц, 30 visuals с пятью slicers, 34 DAX-меры, тема и cohort retention;
 - Python-контракты, SQL-регрессии, reconciliation и CI на PostgreSQL 16.
 
 ## Архитектура
@@ -98,9 +98,9 @@ Gross Profit = Net Revenue − cost_of_non_returned_units
 
 ## Power BI
 
-Каталог [powerbi](powerbi/) позволяет воспроизвести модель без хранения паролей: открыть PBIDS, загрузить четыре Power Query, создать Date table, добавить связи, вставить 34 DAX-меры и применить тему. Пошаговый порядок — в [BUILD_GUIDE.md](powerbi/BUILD_GUIDE.md), макет страниц — в [dashboard_description.md](docs/dashboard_description.md).
+Финальный файл [ecommerce_dashboard.pbix](powerbi/ecommerce_dashboard.pbix) содержит 5 страниц и 30 visuals, включая slicer на каждой странице. Модель загружает четыре витрины, использует динамическую Date table, 4 активные связи и 34 DAX-меры. Воспроизводимые исходники и порядок сборки описаны в [BUILD_GUIDE.md](powerbi/BUILD_GUIDE.md), а состав страниц — в [dashboard_description.md](docs/dashboard_description.md).
 
-Power BI-часть **not visually validated**, потому что Power BI Desktop отсутствует в текущей среде. Поэтому репозиторий честно не содержит выдуманных `.pbix` и скриншотов; их следует добавить только после refresh и визуальной сверки пяти страниц в Desktop.
+Отчёт desktop-validated в Power BI Desktop 17 июля 2026 года: refresh модели завершён, 4 бизнес-связи и 34 меры имеют состояние `Ready`, Date table покрывает все факты до 2026-01-01, а cohort retention считается от меся первой покупки. По одному скриншоту каждой страницы хранится в [powerbi/screenshots](powerbi/screenshots/).
 
 ## Структура
 
@@ -111,12 +111,12 @@ sql/03_marts/              4 аналитические витрины
 sql/04_analytics_queries/  Q01–Q45
 scripts/                   детерминированный генератор
 tests/                     Python- и PostgreSQL-проверки
-powerbi/                   M, DAX, тема, PBIDS, build guide
+powerbi/                   PBIX, 5 screenshots, M, DAX, тема, PBIDS
 docs/                      схема, метрики, dashboard, резюме
 ```
 
 ## Проверки и ограничения среды
 
-GitHub Actions поднимает PostgreSQL 16, генерирует и загружает данные, строит витрины, выполняет reconciliation и smoke-run всех 45 запросов. Локально Python-контракты и SQL parser проверяются без базы. Полный runtime PostgreSQL-прогон требует Docker или `psql`; визуальный прогон требует Power BI Desktop.
+GitHub Actions поднимает PostgreSQL 16, генерирует и загружает данные, строит витрины, выполняет reconciliation и smoke-run всех 45 запросов. Локально Python-контракты проверяют PBIX layout, тему, скриншоты, DAX и SQL parser. Полный runtime PostgreSQL-прогон требует Docker или `psql`; Desktop-валидация уже выполнена для версии в репозитории.
 
 Подробности модели: [ER-диаграмма](diagrams/er_diagram.md), [схема и витрины](docs/database_schema.md), [формулировки для портфолио](docs/resume_summary.md). Исходный замысел и критерии — в [PROJECT_PLAN.md](PROJECT_PLAN.md).
