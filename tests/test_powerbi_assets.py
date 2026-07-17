@@ -80,6 +80,8 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIn("desktop-validated", guide)
         self.assertNotIn("not visually validated", guide)
         self.assertIn("ecommerce_dashboard.pbix", guide)
+        self.assertIn("apply_model.ps1", guide)
+        self.assertIn("msmdsrv.port.txt", guide)
         self.assertNotIn("keep inactive", guide)
 
     def test_final_pbix_has_five_nonempty_pages_and_registered_theme(self) -> None:
@@ -102,7 +104,13 @@ class PowerBIAssetTests(unittest.TestCase):
             "Marketing & Operations",
         ]
         self.assertEqual(expected_pages, [page["displayName"] for page in layout["sections"]])
-        self.assertTrue(all(len(page["visualContainers"]) >= 5 for page in layout["sections"]))
+        self.assertTrue(all(len(page["visualContainers"]) == 6 for page in layout["sections"]))
+        for page in layout["sections"]:
+            visual_types = [
+                json.loads(visual["config"])["singleVisual"]["visualType"]
+                for visual in page["visualContainers"]
+            ]
+            self.assertIn("slicer", visual_types)
         self.assertTrue(any("E-commerce_Analytics" in name for name in registered_resources))
 
     def test_five_page_screenshots_are_present_and_full_size(self) -> None:
