@@ -1,14 +1,38 @@
 \set ON_ERROR_STOP on
 
 -- Q01: What are the store's headline recognized-sales KPIs?
--- Grain: one row for the complete dataset.
+-- Grain: one row through the last complete reporting month, matching Power BI.
+WITH fact_range AS (
+    SELECT MAX(order_date) AS max_fact_date
+    FROM mart.mart_sales
+),
+reporting_context AS (
+    SELECT
+        CASE
+            WHEN max_fact_date = (
+                date_trunc('month', max_fact_date)
+                + interval '1 month - 1 day'
+            )::date
+                THEN max_fact_date
+            ELSE (
+                date_trunc('month', max_fact_date) - interval '1 day'
+            )::date
+        END AS last_complete_date
+    FROM fact_range
+)
 SELECT
-    COUNT(DISTINCT order_id) FILTER (WHERE is_recognized_sale) AS recognized_orders,
-    SUM(sold_quantity) AS items_sold,
-    ROUND(SUM(net_revenue), 2) AS net_revenue,
-    ROUND(SUM(gross_profit), 2) AS gross_profit,
-    ROUND(100.0 * SUM(gross_profit) / NULLIF(SUM(net_revenue), 0), 2) AS gross_margin_pct
-FROM mart.mart_sales;
+    COUNT(DISTINCT s.order_id) FILTER (WHERE s.is_recognized_sale)
+        AS recognized_orders,
+    SUM(s.sold_quantity) AS items_sold,
+    ROUND(SUM(s.net_revenue), 2) AS net_revenue,
+    ROUND(SUM(s.gross_profit), 2) AS gross_profit,
+    ROUND(
+        100.0 * SUM(s.gross_profit) / NULLIF(SUM(s.net_revenue), 0),
+        2
+    ) AS gross_margin_pct
+FROM mart.mart_sales AS s
+CROSS JOIN reporting_context AS rc
+WHERE s.order_date <= rc.last_complete_date;
 
 -- Q02: How do revenue and profit change month by month?
 -- Grain: one calendar month; month_start makes the time series reproducible.

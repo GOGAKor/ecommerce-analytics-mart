@@ -65,7 +65,7 @@ Add `Date[Is Complete Month]` to **Filters on all pages** and select only `True`
 The delivered PBIX passed this checklist. Re-run it after changing SQL marts, Power Query, relationships, DAX, theme, or report visuals.
 
 - Refresh completes without Power Query or relationship errors.
-- `[Net Revenue]`, `[Orders]`, `[Average Order Value]`, and `[Gross Profit]` match SQL reconciliation results.
+- `[Net Revenue]`, `[Orders]`, `[Average Order Value]`, and `[Gross Profit]` match Q01, which applies the same last-complete-month cutoff as the report.
 - Every visual responds to its intended slicers.
 - There are no ambiguous relationships or bidirectional filters.
 - Month names sort by month number.
