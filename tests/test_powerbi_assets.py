@@ -93,6 +93,24 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIn("'mart_marketing'[returned_items]", return_rate_measure)
         self.assertIn("'mart_marketing'[sold_items]", return_rate_measure)
 
+    def test_time_intelligence_variables_do_not_shadow_dax_functions(self) -> None:
+        dax = (POWERBI / "dax" / "measures.dax").read_text(encoding="utf-8")
+
+        self.assertNotRegex(dax, r"\bVAR\s+(?:PreviousMonth|PreviousYear)\b")
+        self.assertIn("VAR PriorMonthRevenue", dax)
+        self.assertIn("VAR PriorYearRevenue", dax)
+
+    def test_model_script_refreshes_and_validates_the_complete_model(self) -> None:
+        script = (POWERBI / "scripts" / "apply_model.ps1").read_text(encoding="utf-8")
+
+        self.assertIn(
+            "$model.RequestRefresh([Microsoft.AnalysisServices.Tabular.RefreshType]::Full)",
+            script,
+        )
+        self.assertIn("$date.DataCategory = 'Time'", script)
+        self.assertIn("RelationshipStates", script)
+        self.assertIn("MeasureErrors", script)
+
 
 if __name__ == "__main__":
     unittest.main()
