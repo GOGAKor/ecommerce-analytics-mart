@@ -158,7 +158,13 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIn("$date.DataCategory = 'Time'", script)
         self.assertIn("$date.Columns['Date'].IsKey = $true", script)
         self.assertIn("cohort_month", script)
+        self.assertIn("purchase_cohort_month", script)
+        self.assertIn("RELATED(''mart_customers''[purchase_cohort_month])", script)
         self.assertIn("cohort_age_months", script)
+        self.assertIn("VAR MinFactDate", script)
+        self.assertIn("VAR MaxFactDate", script)
+        self.assertIn("DATE(YEAR(MaxFactDate), 12, 31)", script)
+        self.assertNotIn("DATE(2024, 1, 1), DATE(2025, 12, 31)", script)
         self.assertIn("RelationshipStates", script)
         self.assertIn("MeasureErrors", script)
 
@@ -174,8 +180,9 @@ class PowerBIAssetTests(unittest.TestCase):
         cohort_size = cohort_measures.split("// M33:", maxsplit=1)[1].split(
             "// M34:", maxsplit=1
         )[0]
-        self.assertIn("'mart_customers'[cohort_month]", cohort_size)
+        self.assertIn("'mart_customers'[purchase_cohort_month]", cohort_size)
         self.assertIn("TREATAS(CohortMonths", cohort_size)
+        self.assertNotIn("'mart_customers'[cohort_month]", cohort_size)
         self.assertNotIn("'mart_sales'[cohort_age_months] = 0", cohort_size)
 
 
