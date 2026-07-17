@@ -31,7 +31,7 @@ class ProjectReadinessTests(unittest.TestCase):
             "18 000",
             "8 000",
             "45",
-            "31",
+            "34",
             "mart_sales",
             "mart_customers",
             "mart_products",
@@ -45,7 +45,7 @@ class ProjectReadinessTests(unittest.TestCase):
     def test_metric_dictionary_documents_every_dax_measure(self) -> None:
         dictionary = read("docs/metrics_dictionary.md")
         markers = re.findall(r"^\| M(\d{2}) \|", dictionary, flags=re.MULTILINE)
-        self.assertEqual([f"{number:02d}" for number in range(1, 32)], markers)
+        self.assertEqual([f"{number:02d}" for number in range(1, 35)], markers)
         self.assertNotIn("будут добавляться", dictionary.lower())
 
     def test_dashboard_spec_defines_five_pages_and_validation_boundary(self) -> None:

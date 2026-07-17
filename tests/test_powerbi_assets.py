@@ -38,13 +38,13 @@ class PowerBIAssetTests(unittest.TestCase):
             self.assertIn(f"mart.{mart}", combined)
         self.assertNotIn("password", combined)
 
-    def test_dax_catalog_contains_exactly_31_documented_measures(self) -> None:
+    def test_dax_catalog_contains_exactly_34_documented_measures(self) -> None:
         dax = (POWERBI / "dax" / "measures.dax").read_text(encoding="utf-8")
         self.assertTrue(dax.startswith("DEFINE\n"))
         self.assertIn("\nEVALUATE\n", dax)
         markers = re.findall(r"^// M(\d{2}):", dax, flags=re.MULTILINE)
-        self.assertEqual([f"{number:02d}" for number in range(1, 32)], markers)
-        self.assertEqual(31, len(re.findall(r"^MEASURE ", dax, flags=re.MULTILINE)))
+        self.assertEqual([f"{number:02d}" for number in range(1, 35)], markers)
+        self.assertEqual(34, len(re.findall(r"^MEASURE ", dax, flags=re.MULTILINE)))
         for function in ("DIVIDE(", "CALCULATE(", "DATEADD(", "DISTINCTCOUNT("):
             self.assertIn(function, dax)
 
@@ -108,8 +108,20 @@ class PowerBIAssetTests(unittest.TestCase):
             script,
         )
         self.assertIn("$date.DataCategory = 'Time'", script)
+        self.assertIn("$date.Columns['Date'].IsKey = $true", script)
+        self.assertIn("cohort_month", script)
+        self.assertIn("cohort_age_months", script)
         self.assertIn("RelationshipStates", script)
         self.assertIn("MeasureErrors", script)
+
+    def test_cohort_retention_measures_are_model_ready(self) -> None:
+        dax = (POWERBI / "dax" / "measures.dax").read_text(encoding="utf-8")
+
+        cohort_measures = dax.split("// M32:", maxsplit=1)[1]
+        self.assertIn("[Cohort Active Customers]", cohort_measures)
+        self.assertIn("[Cohort Size]", cohort_measures)
+        self.assertIn("[Cohort Retention %]", cohort_measures)
+        self.assertIn("'mart_sales'[cohort_age_months]", cohort_measures)
 
 
 if __name__ == "__main__":
