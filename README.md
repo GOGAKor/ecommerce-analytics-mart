@@ -100,7 +100,7 @@ Gross Profit = Net Revenue − cost_of_non_returned_units
 
 Финальный файл [ecommerce_dashboard.pbix](powerbi/ecommerce_dashboard.pbix) содержит 5 страниц и 30 visuals, включая slicer на каждой странице. Модель загружает четыре витрины, использует динамическую Date table, 4 активные связи и 34 DAX-меры. Воспроизводимые исходники и порядок сборки описаны в [BUILD_GUIDE.md](powerbi/BUILD_GUIDE.md), а состав страниц — в [dashboard_description.md](docs/dashboard_description.md).
 
-Отчёт desktop-validated в Power BI Desktop 17 июля 2026 года: refresh модели завершён, 4 бизнес-связи и 34 меры имеют состояние `Ready`, Date table покрывает все факты до 2026-01-01, а cohort retention считается от меся первой покупки. По одному скриншоту каждой страницы хранится в [powerbi/screenshots](powerbi/screenshots/).
+Отчёт desktop-validated в Power BI Desktop 17 июля 2026 года: refresh модели завершён, 4 бизнес-связи и 34 меры имеют состояние `Ready`, Date table покрывает все факты до 2026-01-01, а cohort retention считается от месяца первой покупки. По одному скриншоту каждой страницы хранится в [powerbi/screenshots](powerbi/screenshots/).
 
 ## Структура
 
