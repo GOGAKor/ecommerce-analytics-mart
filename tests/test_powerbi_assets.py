@@ -195,9 +195,20 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIn('"Is Complete Month"', script)
 
         with zipfile.ZipFile(POWERBI / "ecommerce_dashboard.pbix") as archive:
-            layout = archive.read("Report/Layout").decode("utf-16-le")
+            layout = json.loads(archive.read("Report/Layout").decode("utf-16-le"))
 
-        self.assertIn("Is Complete Month", layout)
+        report_filters = json.loads(layout["filters"])
+        self.assertEqual(1, len(report_filters))
+        self.assertEqual(
+            "Is Complete Month",
+            report_filters[0]["expression"]["Column"]["Property"],
+        )
+        self.assertEqual(
+            "true",
+            report_filters[0]["filter"]["Where"][0]["Condition"]["In"]["Values"][0][0]["Literal"]["Value"],
+        )
+        self.assertTrue(all(json.loads(page["filters"]) == [] for page in layout["sections"]))
+        self.assertNotIn("Jan 2026 partial", json.dumps(layout))
 
     def test_cohort_retention_measures_are_model_ready(self) -> None:
         dax = (POWERBI / "dax" / "measures.dax").read_text(encoding="utf-8")

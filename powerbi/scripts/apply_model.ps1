@@ -206,7 +206,13 @@ VAR AnalysisDate =
         FILTER ('mart_sales', 'mart_sales'[is_recognized_sale] = TRUE()),
         'mart_sales'[order_date]
     )
-VAR AnalysisMonth = DATE (YEAR (AnalysisDate), MONTH (AnalysisDate), 1)
+VAR LastCompleteDate =
+    IF (
+        AnalysisDate = EOMONTH (AnalysisDate, 0),
+        AnalysisDate,
+        EOMONTH (AnalysisDate, -1)
+    )
+VAR AnalysisMonth = DATE (YEAR (LastCompleteDate), MONTH (LastCompleteDate), 1)
 VAR Cohorts =
     DISTINCT (
         SELECTCOLUMNS (
@@ -261,6 +267,12 @@ VAR FactDates =
     )
 VAR MinFactDate = MINX (FactDates, [FactDate])
 VAR MaxFactDate = MAXX (FactDates, [FactDate])
+VAR LastCompleteDate =
+    IF (
+        MaxFactDate = EOMONTH (MaxFactDate, 0),
+        MaxFactDate,
+        EOMONTH (MaxFactDate, -1)
+    )
 RETURN
 ADDCOLUMNS (
     CALENDAR (DATE(YEAR(MinFactDate), 1, 1), DATE(YEAR(MaxFactDate), 12, 31)),
@@ -268,7 +280,8 @@ ADDCOLUMNS (
     "Month Number", MONTH([Date]),
     "Month Sort", YEAR([Date]) * 100 + MONTH([Date]),
     "Month", FORMAT([Date], "yyyy-MM"),
-    "Quarter", "Q" & FORMAT([Date], "Q")
+    "Quarter", "Q" & FORMAT([Date], "Q"),
+    "Is Complete Month", [Date] <= LastCompleteDate
 )
 '@
 
@@ -281,6 +294,8 @@ ADDCOLUMNS (
         $monthSort.IsHidden = $true
         $date.Columns.Add($monthSort)
     }
+    Set-CalculatedTableColumn -Table $date -Name 'Is Complete Month' `
+        -DataType ([Microsoft.AnalysisServices.Tabular.DataType]::Boolean) | Out-Null
     $date.Columns['Date'].FormatString = 'dd.MM.yyyy'
     $date.Columns['Date'].IsKey = $true
     $date.Columns['Month'].SortByColumn = $date.Columns['Month Sort']

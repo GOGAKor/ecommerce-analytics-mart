@@ -44,7 +44,7 @@ $port = [int](Get-Content -Raw -Encoding Unicode $portFile.FullName)
 & .\powerbi\scripts\apply_model.ps1 -Port $port
 ```
 
-The script creates the KPI table and 34 measures, rebuilds four single-direction relationships, derives purchase cohorts from `first_purchase_date`, adds the cohort columns, expands and marks the Date table, runs a full refresh, and fails if any relationship or measure is not `Ready`. Save the PBIX after the script completes. The manual DAX Query View route remains useful for inspecting `dax/measures.dax`, but it is not the canonical rebuild path.
+The script creates the KPI table and 34 measures, rebuilds four single-direction relationships, derives purchase cohorts from `first_purchase_date`, adds the cohort columns, expands and marks the Date table, and creates `Date[Is Complete Month]`. A month is complete only when the maximum fact date reaches its month end; otherwise the reporting cutoff is the preceding month end. The cohort grid uses the same cutoff. The script then runs a full refresh and fails if any relationship or measure is not `Ready`. Save the PBIX after the script completes. The manual DAX Query View route remains useful for inspecting `dax/measures.dax`, but it is not the canonical rebuild path.
 
 ## Report layout
 
@@ -58,6 +58,8 @@ Build exactly five pages from `docs/dashboard_description.md`:
 
 Use a 16:9 canvas, a 24 px outer margin, an 8 px spacing grid, and consistent KPI cards. Synchronize the date, category, city, and channel slicers where the field exists.
 
+Add `Date[Is Complete Month]` to **Filters on all pages** and select only `True`. Do not duplicate it in page-level filters. This keeps boundary facts available in the model while removing an incomplete trailing month from every KPI, chart, matrix, and slicer.
+
 ## Desktop validation checklist
 
 The delivered PBIX passed this checklist. Re-run it after changing SQL marts, Power Query, relationships, DAX, theme, or report visuals.
@@ -69,6 +71,7 @@ The delivered PBIX passed this checklist. Re-run it after changing SQL marts, Po
 - Month names sort by month number.
 - Percentages and currency use consistent formats.
 - Empty states show zero or a clear blank rather than an error.
+- The report-level `Is Complete Month = true` filter is present and no visual exposes an incomplete trailing month.
 - Capture one screenshot for each of the five pages.
 
 After validation, save the final file as `powerbi/ecommerce_dashboard.pbix`. The current file has five nonempty pages, 30 visuals including five slicers, the registered `E-commerce Analytics` theme, four active business relationships, and 34 error-free measures. The PBIX is a convenience artifact; the SQL, M, DAX, theme, automation script, and documentation remain the reviewable sources.
