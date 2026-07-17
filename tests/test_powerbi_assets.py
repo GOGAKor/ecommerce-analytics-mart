@@ -264,6 +264,44 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIn("Cohort Age Months", query)
         self.assertNotIn("mart_sales.cohort_age_months", query)
 
+    def test_mixed_scale_report_visuals_use_secondary_axes(self) -> None:
+        with zipfile.ZipFile(POWERBI / "ecommerce_dashboard.pbix") as archive:
+            layout = json.loads(archive.read("Report/Layout").decode("utf-16-le"))
+
+        expected = {
+            "Sales Analysis": (
+                "KPI Measures.Net Revenue",
+                "KPI Measures.Orders",
+            ),
+            "Marketing & Operations": (
+                "KPI Measures.Revenue by Channel",
+                "KPI Measures.Orders by Channel",
+            ),
+        }
+
+        for page_name, (revenue_ref, orders_ref) in expected.items():
+            page = next(
+                page for page in layout["sections"] if page["displayName"] == page_name
+            )
+            visual = next(
+                json.loads(container["config"])["singleVisual"]
+                for container in page["visualContainers"]
+                if revenue_ref in json.loads(container["config"])["singleVisual"]
+                .get("projections", {})
+                .get("Y", [])
+                .__str__()
+            )
+
+            self.assertEqual("lineClusteredColumnComboChart", visual["visualType"])
+            self.assertEqual(
+                [revenue_ref],
+                [projection["queryRef"] for projection in visual["projections"]["Y"]],
+            )
+            self.assertEqual(
+                [orders_ref],
+                [projection["queryRef"] for projection in visual["projections"]["Y2"]],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
