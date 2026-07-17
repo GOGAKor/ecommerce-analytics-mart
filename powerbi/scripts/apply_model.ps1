@@ -152,8 +152,12 @@ try {
     Add-SingleColumnRelationship -Model $model -Name 'rel_sales_product' `
         -FromColumn $sales.Columns['product_id'] -ToColumn $products.Columns['product_id']
 
+    Set-CalculatedColumn -Table $customers -Name 'purchase_cohort_month' `
+        -Expression 'IF(ISBLANK(''mart_customers''[first_purchase_date]), BLANK(), DATE(YEAR(''mart_customers''[first_purchase_date]), MONTH(''mart_customers''[first_purchase_date]), 1))' `
+        -DataType ([Microsoft.AnalysisServices.Tabular.DataType]::DateTime) `
+        -FormatString 'yyyy-MM' | Out-Null
     Set-CalculatedColumn -Table $sales -Name 'cohort_month' `
-        -Expression 'DATE(YEAR(RELATED(''mart_customers''[cohort_month])), MONTH(RELATED(''mart_customers''[cohort_month])), 1)' `
+        -Expression 'RELATED(''mart_customers''[purchase_cohort_month])' `
         -DataType ([Microsoft.AnalysisServices.Tabular.DataType]::DateTime) `
         -FormatString 'yyyy-MM' | Out-Null
     Set-CalculatedColumn -Table $sales -Name 'activity_month' `
@@ -164,9 +168,17 @@ try {
         -Expression 'DATEDIFF(''mart_sales''[cohort_month], ''mart_sales''[activity_month], MONTH)' `
         -DataType ([Microsoft.AnalysisServices.Tabular.DataType]::Int64) | Out-Null
 
-    $date.Partitions[0].Source.Expression = @'
+$date.Partitions[0].Source.Expression = @'
+VAR FactDates =
+    UNION (
+        SELECTCOLUMNS ('mart_sales', "FactDate", 'mart_sales'[order_date]),
+        SELECTCOLUMNS ('mart_marketing', "FactDate", 'mart_marketing'[month_start])
+    )
+VAR MinFactDate = MINX (FactDates, [FactDate])
+VAR MaxFactDate = MAXX (FactDates, [FactDate])
+RETURN
 ADDCOLUMNS (
-    CALENDAR (DATE(2024, 1, 1), DATE(2025, 12, 31)),
+    CALENDAR (DATE(YEAR(MinFactDate), 1, 1), DATE(YEAR(MaxFactDate), 12, 31)),
     "Year", YEAR([Date]),
     "Month Number", MONTH([Date]),
     "Month Sort", YEAR([Date]) * 100 + MONTH([Date]),

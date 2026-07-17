@@ -97,7 +97,7 @@ MEASURE 'Measures'[Payment Success Rate %] = DIVIDE(SUM('mart_marketing'[success
 MEASURE 'Measures'[Cohort Active Customers] = CALCULATE(DISTINCTCOUNT('mart_sales'[customer_id]), 'mart_sales'[is_recognized_sale] = TRUE())
 
 // M33: All recognized purchasers assigned to the cohort, independent of activity age
-MEASURE 'Measures'[Cohort Size] = VAR CohortMonths = VALUES('mart_sales'[cohort_month]) RETURN CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), REMOVEFILTERS('mart_sales'[cohort_age_months]), TREATAS(CohortMonths, 'mart_customers'[cohort_month]), 'mart_customers'[recognized_order_count] > 0)
+MEASURE 'Measures'[Cohort Size] = VAR CohortMonths = VALUES('mart_sales'[cohort_month]) RETURN CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), REMOVEFILTERS('mart_sales'[cohort_age_months]), TREATAS(CohortMonths, 'mart_customers'[purchase_cohort_month]), 'mart_customers'[recognized_order_count] > 0)
 
 // M34: Active cohort customers divided by the original cohort size
 MEASURE 'Measures'[Cohort Retention %] = DIVIDE([Cohort Active Customers], [Cohort Size])
