@@ -2,11 +2,15 @@ param(
     [Parameter(Mandatory = $true)]
     [int]$Port,
 
-    [string]$MeasuresPath = (Join-Path $PSScriptRoot '..\dax\measures.dax')
+    [string]$MeasuresPath = ''
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+
+if ([string]::IsNullOrWhiteSpace($MeasuresPath)) {
+    $MeasuresPath = Join-Path $PSScriptRoot '..\dax\measures.dax'
+}
 
 $powerBiBin = 'C:\Program Files\Microsoft Power BI Desktop\bin'
 $tabularDll = Join-Path $powerBiBin 'Microsoft.PowerBI.Tabular.dll'
@@ -73,6 +77,31 @@ function Set-CalculatedColumn {
     }
 
     $column.Expression = $Expression
+    $column.DataType = $DataType
+    $column.SummarizeBy = [Microsoft.AnalysisServices.Tabular.AggregateFunction]::None
+    $column.FormatString = $FormatString
+    return $column
+}
+
+function Set-CalculatedTableColumn {
+    param(
+        [Microsoft.AnalysisServices.Tabular.Table]$Table,
+        [string]$Name,
+        [Microsoft.AnalysisServices.Tabular.DataType]$DataType,
+        [string]$FormatString = ''
+    )
+
+    $column = $Table.Columns.Find($Name)
+    if ($null -eq $column) {
+        $column = [Microsoft.AnalysisServices.Tabular.CalculatedTableColumn]::new()
+        $column.Name = $Name
+        $column.SourceColumn = "[$Name]"
+        $Table.Columns.Add($column) | Out-Null
+    }
+    if ($column -isnot [Microsoft.AnalysisServices.Tabular.CalculatedTableColumn]) {
+        throw "Column '$($Table.Name)[$Name]' exists but is not a calculated-table column."
+    }
+
     $column.DataType = $DataType
     $column.SummarizeBy = [Microsoft.AnalysisServices.Tabular.AggregateFunction]::None
     $column.FormatString = $FormatString
@@ -166,6 +195,62 @@ try {
         -FormatString 'yyyy-MM' | Out-Null
     Set-CalculatedColumn -Table $sales -Name 'cohort_age_months' `
         -Expression 'DATEDIFF(''mart_sales''[cohort_month], ''mart_sales''[activity_month], MONTH)' `
+        -DataType ([Microsoft.AnalysisServices.Tabular.DataType]::Int64) | Out-Null
+
+    # Persist the cohort columns before defining a calculated table that depends on them.
+    $model.SaveChanges() | Out-Null
+
+    $cohortGridExpression = @'
+VAR AnalysisDate =
+    MAXX (
+        FILTER ('mart_sales', 'mart_sales'[is_recognized_sale] = TRUE()),
+        'mart_sales'[order_date]
+    )
+VAR AnalysisMonth = DATE (YEAR (AnalysisDate), MONTH (AnalysisDate), 1)
+VAR Cohorts =
+    DISTINCT (
+        SELECTCOLUMNS (
+            FILTER (
+                'mart_customers',
+                'mart_customers'[recognized_order_count] > 0 &&
+                NOT ISBLANK ('mart_customers'[purchase_cohort_month])
+            ),
+            "Cohort Month", 'mart_customers'[purchase_cohort_month]
+        )
+    )
+RETURN
+GENERATE (
+    Cohorts,
+    VAR CurrentCohort = [Cohort Month]
+    VAR MaxAge = DATEDIFF (CurrentCohort, AnalysisMonth, MONTH)
+    RETURN
+        SELECTCOLUMNS (
+            GENERATESERIES (0, MaxAge, 1),
+            "Cohort Age Months", [Value]
+        )
+)
+'@
+
+    $cohortGrid = $model.Tables.Find('Cohort Grid')
+    if ($null -eq $cohortGrid) {
+        $cohortGrid = [Microsoft.AnalysisServices.Tabular.Table]::new()
+        $cohortGrid.Name = 'Cohort Grid'
+
+        $cohortPartition = [Microsoft.AnalysisServices.Tabular.Partition]::new()
+        $cohortPartition.Name = 'Cohort Grid'
+        $cohortPartition.Source = [Microsoft.AnalysisServices.Tabular.CalculatedPartitionSource]::new()
+        $cohortGrid.Partitions.Add($cohortPartition)
+        $model.Tables.Add($cohortGrid)
+    }
+    if ($cohortGrid.Partitions.Count -ne 1 -or
+        $cohortGrid.Partitions[0].Source -isnot [Microsoft.AnalysisServices.Tabular.CalculatedPartitionSource]) {
+        throw "Table 'Cohort Grid' must have exactly one calculated partition."
+    }
+    $cohortGrid.Partitions[0].Source.Expression = $cohortGridExpression
+    Set-CalculatedTableColumn -Table $cohortGrid -Name 'Cohort Month' `
+        -DataType ([Microsoft.AnalysisServices.Tabular.DataType]::DateTime) `
+        -FormatString 'yyyy-MM' | Out-Null
+    Set-CalculatedTableColumn -Table $cohortGrid -Name 'Cohort Age Months' `
         -DataType ([Microsoft.AnalysisServices.Tabular.DataType]::Int64) | Out-Null
 
 $date.Partitions[0].Source.Expression = @'

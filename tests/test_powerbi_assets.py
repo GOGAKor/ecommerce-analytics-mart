@@ -159,6 +159,8 @@ class PowerBIAssetTests(unittest.TestCase):
     def test_model_script_refreshes_and_validates_the_complete_model(self) -> None:
         script = (POWERBI / "scripts" / "apply_model.ps1").read_text(encoding="utf-8")
 
+        self.assertIn("[string]$MeasuresPath = ''", script)
+        self.assertIn("[string]::IsNullOrWhiteSpace($MeasuresPath)", script)
         self.assertIn(
             "$model.RequestRefresh([Microsoft.AnalysisServices.Tabular.RefreshType]::Full)",
             script,

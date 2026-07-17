@@ -25,19 +25,19 @@
 | M19 | Category Revenue Share % | `Category Revenue / Selected Revenue` | `mart_sales` | Вклад категории в выбранную чистую выручку. |
 | M20 | Product Return Rate % | `Returned Units / Sold Units` | `mart_sales` | Доля возвращённых единиц товара. |
 | M21 | Slow-moving Products | Количество товаров с `is_slow_moving = true` | `mart_products` | Товары без продаж за последние 90 дней анализа. |
-| M22 | Revenue by Channel | `Net Revenue` в контексте канала | `mart_sales` | Чистая выручка, атрибутированная маркетинговому каналу. |
-| M23 | Orders by Channel | `Orders` в контексте канала | `mart_sales` | Признанные заказы, атрибутированные каналу. |
-| M24 | AOV by Channel | `Average Order Value` в контексте канала | `mart_sales` | Средний чек по каналу привлечения. |
+| M22 | Revenue by Channel | `SUM(net_revenue)` в контексте канала | `mart_marketing` | Чистая выручка, атрибутированная маркетинговому каналу. |
+| M23 | Orders by Channel | `SUM(recognized_orders)` в контексте канала | `mart_marketing` | Признанные заказы, атрибутированные каналу. |
+| M24 | AOV by Channel | `Revenue by Channel / Orders by Channel` | `mart_marketing` | Средний чек по каналу привлечения. |
 | M25 | New Customers by Channel | `SUM(new_customers)` | `mart_marketing` | Клиенты, чья первая признанная покупка пришлась на канал. |
 | M26 | Repeat Rate by Channel % | `Repeat Orders / Recognized Orders` | `mart_marketing` | Доля повторных заказов в канале. |
-| M27 | Return Rate % | `Returned Units / Sold Units` | `mart_sales` | Общая доля возвращённых единиц. |
+| M27 | Return Rate % | `SUM(returned_items) / SUM(sold_items)` | `mart_marketing` | Общая доля возвращённых единиц. |
 | M28 | Return Amount | `SUM(return_amount)` | `mart_sales` | Сумма завершённых возвратов денег. |
 | M29 | Cancel Rate % | `Cancelled Orders / Created Orders` | `mart_marketing` | Доля отменённых заказов. |
 | M30 | Average Delivery Time | Взвешенное среднее дней доставки | `mart_marketing` | Средняя длительность завершённой доставки. |
 | M31 | Payment Success Rate % | `Successful / Resolved Attempts` | `mart_marketing` | Доля завершённых попыток оплаты с финансово успешным исходом. |
-| M32 | Cohort Active Customers | `DISTINCTCOUNT(customer_id)` для признанных продаж в выбранном возрасте когорты | `mart_sales` | Покупатели когорты, совершившие признанную покупку в выбранном месяце жизни когорты. |
-| M33 | Cohort Size | `DISTINCTCOUNT(mart_customers[customer_id])` с переносом `purchase_cohort_month` | `mart_customers`, `mart_sales` | Все покупатели месяца первой признанной покупки; знаменатель не зависит от месяца повторной активности. |
-| M34 | Cohort Retention % | `Cohort Active Customers / Cohort Size` | `mart_sales` | Доля исходной когорты, вернувшаяся за признанной покупкой через заданное число месяцев. |
+| M32 | Cohort Active Customers | `DISTINCTCOUNT(customer_id)` для признанных продаж с переносом месяца и возраста из cohort grid | `Cohort Grid`, `mart_sales` | Покупатели когорты, совершившие признанную покупку в выбранном месяце жизни когорты; при отсутствии активности мера возвращает 0. |
+| M33 | Cohort Size | `DISTINCTCOUNT(mart_customers[customer_id])` с переносом `Cohort Grid[Cohort Month]` | `Cohort Grid`, `mart_customers` | Все покупатели месяца первой признанной покупки; знаменатель не зависит от месяца повторной активности. |
+| M34 | Cohort Retention % | `Cohort Active Customers / Cohort Size` | `Cohort Grid`, `mart_sales`, `mart_customers` | Доля исходной когорты, вернувшаяся за признанной покупкой через заданное число месяцев; месяцы без активности отображаются как 0%. |
 
 ## Правила интерпретации
 

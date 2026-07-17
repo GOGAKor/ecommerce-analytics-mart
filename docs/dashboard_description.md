@@ -32,7 +32,7 @@
 
 Бизнес-вопрос: кто покупает, возвращается и создаёт долгосрочную ценность?
 
-- Visuals: KPI cards `New Customers`, `Returning Customers`, `Customer Lifetime Value`, `Average Orders per Customer`; matrix `cohort_month` × `cohort_age_months` with `Cohort Retention %`.
+- Visuals: KPI cards `New Customers`, `Returning Customers`, `Customer Lifetime Value`, `Average Orders per Customer`; matrix `Cohort Grid[Cohort Month]` × `Cohort Grid[Cohort Age Months]` with `Cohort Retention %`.
 - Slicer: `mart_customers[customer_segment]`.
 - Interactions: RFM-сегмент фильтрует KPI и cohort-матрицу через связь клиентов с продажами.
 
@@ -46,4 +46,4 @@
 
 ## Validation and screenshots
 
-Desktop validation подтвердила refresh, 4 активные связи, 34 меры без DAX-ошибок, 30 visuals, 5 slicers, тему и ключевые KPI. Cohort-проверка показала 24 когорты по месяцу первой покупки, наличие age 0 у каждой, 301 ячейку и отсутствие retention выше 100%. Date table динамически расширена до конца 2026 года и покрывает максимальную дату факта 2026-01-01. Полный порядок сборки — в [BUILD_GUIDE.md](../powerbi/BUILD_GUIDE.md).
+Desktop validation подтвердила refresh, 4 активные связи, 34 меры без DAX-ошибок, 30 visuals, 5 slicers, тему и ключевые KPI. Cohort-проверка показала 24 когорты, полный grid из 324 cohort-age ячеек, включая 23 месяца с нулевой активностью, и отсутствие retention выше 100%. Date table динамически расширена до конца 2026 года и покрывает максимальную дату факта 2026-01-01; январь 2026 является неполным и содержит один заказ, перенесённый через границу года московской бизнес-датой. Полный порядок сборки — в [BUILD_GUIDE.md](../powerbi/BUILD_GUIDE.md).
