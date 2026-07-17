@@ -15,10 +15,10 @@
 | M09 | MoM Growth % | `(Revenue month / prior month) - 1` | `mart_sales`, `Date` | Изменение чистой выручки месяц к месяцу. |
 | M10 | YoY Growth % | `(Revenue period / prior year) - 1` | `mart_sales`, `Date` | Изменение чистой выручки к тому же периоду прошлого года. |
 | M11 | New Customers | Клиенты с первой покупкой в выбранном периоде | `mart_customers` | Новые покупатели, впервые совершившие признанный заказ. |
-| M12 | Returning Customers | Клиенты с `recognized_order_count >= 2` | `mart_customers` | Покупатели, совершившие повторную покупку. |
-| M13 | Repeat Purchase Rate % | `Returning Customers / Purchasing Customers` | `mart_customers` | Доля покупателей, вернувшихся за повторным заказом. |
-| M14 | Customer Lifetime Value | Среднее `lifetime_net_revenue` по клиентам | `mart_customers` | Средняя накопленная чистая выручка на покупателя. |
-| M15 | Average Orders per Customer | `SUM(recognized_order_count) / Purchasing Customers` | `mart_customers` | Средняя частота заказов среди покупателей. |
+| M12 | Returning Customers | Клиенты с двумя и более признанными заказами в текущем Date-контексте | `mart_customers`, `mart_sales`, `Date` | Покупатели, совершившие повторную покупку до выбранного отчётного cutoff. |
+| M13 | Repeat Purchase Rate % | `Returning Customers / Purchasing Customers` в текущем Date-контексте | `mart_sales`, `Date` | Доля покупателей, вернувшихся за повторным заказом до выбранного cutoff. |
+| M14 | Customer Lifetime Value | `Net Revenue / Purchasing Customers` в текущем Date-контексте | `mart_sales`, `Date` | Средняя накопленная чистая выручка на покупателя до выбранного cutoff. |
+| M15 | Average Orders per Customer | `Orders / Purchasing Customers` в текущем Date-контексте | `mart_sales`, `Date` | Средняя частота признанных заказов среди покупателей до выбранного cutoff. |
 | M16 | RFM Customers | `DISTINCTCOUNT(customer_id)` | `mart_customers` | Размер выбранного RFM-сегмента. |
 | M17 | Product Revenue Rank | Ранг товара по `Net Revenue` | `mart_products`, `mart_sales` | Позиция товара по чистой выручке в текущем фильтре. |
 | M18 | Product Profit Rank | Ранг товара по `Gross Profit` | `mart_products`, `mart_sales` | Позиция товара по валовой прибыли. |

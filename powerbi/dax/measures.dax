@@ -33,17 +33,17 @@ MEASURE 'Measures'[YoY Growth %] = VAR PriorYearRevenue = CALCULATE([Net Revenue
 // M11: Customers whose first purchase is in the selected period
 MEASURE 'Measures'[New Customers] = VAR PeriodStart = MIN('Date'[Date]) VAR PeriodEnd = MAX('Date'[Date]) RETURN CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), FILTER('mart_customers', 'mart_customers'[first_purchase_date] >= PeriodStart && 'mart_customers'[first_purchase_date] <= PeriodEnd))
 
-// M12: Customers with at least two recognized orders
-MEASURE 'Measures'[Returning Customers] = CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), 'mart_customers'[is_repeat_customer] = TRUE())
+// M12: Customers with at least two recognized orders in the current date context
+MEASURE 'Measures'[Returning Customers] = COUNTROWS(FILTER(VALUES('mart_customers'[customer_id]), CALCULATE(DISTINCTCOUNT('mart_sales'[order_id]), 'mart_sales'[is_recognized_sale] = TRUE()) >= 2))
 
-// M13: Share of purchasing customers who bought more than once
-MEASURE 'Measures'[Repeat Purchase Rate %] = DIVIDE([Returning Customers], CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), 'mart_customers'[recognized_order_count] > 0))
+// M13: Share of purchasing customers who bought more than once in the current date context
+MEASURE 'Measures'[Repeat Purchase Rate %] = DIVIDE([Returning Customers], CALCULATE(DISTINCTCOUNT('mart_sales'[customer_id]), 'mart_sales'[is_recognized_sale] = TRUE()))
 
-// M14: Average customer lifetime value in the current filter context
-MEASURE 'Measures'[Customer Lifetime Value] = AVERAGEX(VALUES('mart_customers'[customer_id]), CALCULATE(SUM('mart_customers'[lifetime_net_revenue])))
+// M14: Average recognized net revenue per purchasing customer through the current date context
+MEASURE 'Measures'[Customer Lifetime Value] = DIVIDE([Net Revenue], CALCULATE(DISTINCTCOUNT('mart_sales'[customer_id]), 'mart_sales'[is_recognized_sale] = TRUE()))
 
-// M15: Average recognized orders per purchasing customer
-MEASURE 'Measures'[Average Orders per Customer] = DIVIDE(SUM('mart_customers'[recognized_order_count]), CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), 'mart_customers'[recognized_order_count] > 0))
+// M15: Average recognized orders per purchasing customer in the current date context
+MEASURE 'Measures'[Average Orders per Customer] = DIVIDE([Orders], CALCULATE(DISTINCTCOUNT('mart_sales'[customer_id]), 'mart_sales'[is_recognized_sale] = TRUE()))
 
 // M16: Number of customers in the selected RFM segment
 MEASURE 'Measures'[RFM Customers] = DISTINCTCOUNT('mart_customers'[customer_id])
