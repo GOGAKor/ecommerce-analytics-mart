@@ -123,6 +123,13 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIn("[Cohort Retention %]", cohort_measures)
         self.assertIn("'mart_sales'[cohort_age_months]", cohort_measures)
 
+        cohort_size = cohort_measures.split("// M33:", maxsplit=1)[1].split(
+            "// M34:", maxsplit=1
+        )[0]
+        self.assertIn("'mart_customers'[cohort_month]", cohort_size)
+        self.assertIn("TREATAS(CohortMonths", cohort_size)
+        self.assertNotIn("'mart_sales'[cohort_age_months] = 0", cohort_size)
+
 
 if __name__ == "__main__":
     unittest.main()
