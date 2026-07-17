@@ -187,6 +187,18 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIn("Cohort Age Months", script)
         self.assertIn("is_recognized_sale", script)
 
+    def test_report_filters_out_the_latest_incomplete_month(self) -> None:
+        script = (POWERBI / "scripts" / "apply_model.ps1").read_text(encoding="utf-8")
+
+        self.assertIn("VAR LastCompleteDate", script)
+        self.assertIn("EOMONTH (MaxFactDate, -1)", script)
+        self.assertIn('"Is Complete Month"', script)
+
+        with zipfile.ZipFile(POWERBI / "ecommerce_dashboard.pbix") as archive:
+            layout = archive.read("Report/Layout").decode("utf-16-le")
+
+        self.assertIn("Is Complete Month", layout)
+
     def test_cohort_retention_measures_are_model_ready(self) -> None:
         dax = (POWERBI / "dax" / "measures.dax").read_text(encoding="utf-8")
 
