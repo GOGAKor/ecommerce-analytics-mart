@@ -25,10 +25,10 @@ MEASURE 'Measures'[Gross Profit] = SUM('mart_sales'[gross_profit])
 MEASURE 'Measures'[Gross Margin %] = DIVIDE([Gross Profit], [Net Revenue])
 
 // M09: Month-over-month net revenue growth
-MEASURE 'Measures'[MoM Growth %] = VAR PreviousMonth = CALCULATE([Net Revenue], DATEADD('Date'[Date], -1, MONTH)) RETURN DIVIDE([Net Revenue] - PreviousMonth, PreviousMonth)
+MEASURE 'Measures'[MoM Growth %] = VAR PriorMonthRevenue = CALCULATE([Net Revenue], DATEADD('Date'[Date], -1, MONTH)) RETURN DIVIDE([Net Revenue] - PriorMonthRevenue, PriorMonthRevenue)
 
 // M10: Year-over-year net revenue growth
-MEASURE 'Measures'[YoY Growth %] = VAR PreviousYear = CALCULATE([Net Revenue], DATEADD('Date'[Date], -1, YEAR)) RETURN DIVIDE([Net Revenue] - PreviousYear, PreviousYear)
+MEASURE 'Measures'[YoY Growth %] = VAR PriorYearRevenue = CALCULATE([Net Revenue], DATEADD('Date'[Date], -1, YEAR)) RETURN DIVIDE([Net Revenue] - PriorYearRevenue, PriorYearRevenue)
 
 // M11: Customers whose first purchase is in the selected period
 MEASURE 'Measures'[New Customers] = VAR PeriodStart = MIN('Date'[Date]) VAR PeriodEnd = MAX('Date'[Date]) RETURN CALCULATE(DISTINCTCOUNT('mart_customers'[customer_id]), FILTER('mart_customers', 'mart_customers'[first_purchase_date] >= PeriodStart && 'mart_customers'[first_purchase_date] <= PeriodEnd))
