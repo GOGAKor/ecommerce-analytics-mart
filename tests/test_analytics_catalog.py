@@ -80,6 +80,18 @@ class AnalyticsCatalogTests(unittest.TestCase):
         self.assertIn("generate_series", q17)
         self.assertIn("coalesce(a.active_customers, 0)", q17)
 
+    def test_headline_kpis_use_the_same_complete_month_cutoff_as_power_bi(self) -> None:
+        sql = (QUERY_DIR / "01_sales_metrics.sql").read_text(encoding="utf-8").lower()
+        q01 = sql.split("-- q01:", maxsplit=1)[1].split("-- q02:", maxsplit=1)[0]
+
+        self.assertIn("reporting_context", q01)
+        self.assertIn("case", q01)
+        self.assertIn("max(order_date)", q01)
+        self.assertIn("date_trunc('month', max_fact_date)", q01)
+        self.assertIn("interval '1 month - 1 day'", q01)
+        self.assertIn("interval '1 day'", q01)
+        self.assertIn("order_date <= rc.last_complete_date", q01)
+
 
 if __name__ == "__main__":
     unittest.main()
