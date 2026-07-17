@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import re
+import struct
 import unittest
+import zipfile
 from pathlib import Path
 
 
@@ -75,9 +77,55 @@ class PowerBIAssetTests(unittest.TestCase):
         guide = (POWERBI / "BUILD_GUIDE.md").read_text(encoding="utf-8").lower()
         self.assertIn("power bi desktop", guide)
         self.assertIn("five pages", guide)
-        self.assertIn("not visually validated", guide)
+        self.assertIn("desktop-validated", guide)
+        self.assertNotIn("not visually validated", guide)
         self.assertIn("ecommerce_dashboard.pbix", guide)
         self.assertNotIn("keep inactive", guide)
+
+    def test_final_pbix_has_five_nonempty_pages_and_registered_theme(self) -> None:
+        pbix = POWERBI / "ecommerce_dashboard.pbix"
+        self.assertGreater(pbix.stat().st_size, 1_000_000)
+
+        with zipfile.ZipFile(pbix) as archive:
+            layout = json.loads(archive.read("Report/Layout").decode("utf-16-le"))
+            registered_resources = {
+                name
+                for name in archive.namelist()
+                if name.startswith("Report/StaticResources/RegisteredResources/")
+            }
+
+        expected_pages = [
+            "Overview",
+            "Sales Analysis",
+            "Products",
+            "Customers",
+            "Marketing & Operations",
+        ]
+        self.assertEqual(expected_pages, [page["displayName"] for page in layout["sections"]])
+        self.assertTrue(all(len(page["visualContainers"]) >= 5 for page in layout["sections"]))
+        self.assertTrue(any("E-commerce_Analytics" in name for name in registered_resources))
+
+    def test_five_page_screenshots_are_present_and_full_size(self) -> None:
+        screenshot_dir = POWERBI / "screenshots"
+        expected = {
+            "overview.png",
+            "sales_analysis.png",
+            "products.png",
+            "customers.png",
+            "marketing_operations.png",
+        }
+        screenshots = {path.name for path in screenshot_dir.glob("*.png")}
+        self.assertEqual(expected, screenshots)
+
+        for name in expected:
+            path = screenshot_dir / name
+            self.assertGreater(path.stat().st_size, 10_000)
+            with path.open("rb") as stream:
+                self.assertEqual(b"\x89PNG\r\n\x1a\n", stream.read(8))
+                stream.read(8)
+                width, height = struct.unpack(">II", stream.read(8))
+            self.assertGreaterEqual(width, 1_000)
+            self.assertGreaterEqual(height, 600)
 
     def test_channel_measures_use_the_channel_month_fact(self) -> None:
         dax = (POWERBI / "dax" / "measures.dax").read_text(encoding="utf-8")

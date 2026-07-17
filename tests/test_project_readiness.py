@@ -36,9 +36,11 @@ class ProjectReadinessTests(unittest.TestCase):
             "mart_customers",
             "mart_products",
             "mart_marketing",
-            "not visually validated",
+            "ecommerce_dashboard.pbix",
+            "desktop-validated",
         ):
             self.assertIn(fact, readme)
+        self.assertNotIn("not visually validated", readme)
         self.assertIn("```mermaid", readme)
         self.assertNotIn("следующий этап", readme)
 
@@ -52,8 +54,9 @@ class ProjectReadinessTests(unittest.TestCase):
         dashboard = read("docs/dashboard_description.md").lower()
         for page in range(1, 6):
             self.assertIn(f"page {page}", dashboard)
-        for concept in ("visuals", "slicers", "interactions", "not visually validated"):
+        for concept in ("visuals", "slicers", "interactions", "desktop-validated"):
             self.assertIn(concept, dashboard)
+        self.assertNotIn("not visually validated", dashboard)
 
     def test_schema_docs_cover_all_marts_and_historical_unit_cost(self) -> None:
         schema = read("docs/database_schema.md").lower()
@@ -71,12 +74,12 @@ class ProjectReadinessTests(unittest.TestCase):
         for heading in ("для резюме", "для github", "для собеседования"):
             self.assertIn(heading, summary)
 
-    def test_plan_does_not_claim_unbuilt_dashboard_artifacts(self) -> None:
+    def test_plan_reports_built_dashboard_artifacts(self) -> None:
         plan = read("PROJECT_PLAN.md").lower()
         status = plan.split("## 1.", maxsplit=1)[0]
-        self.assertNotIn("этапы 1–5 и 7", status)
-        self.assertIn("этап 7", status)
-        self.assertIn("не заверш", status)
+        self.assertIn("powerbi/ecommerce_dashboard.pbix", status)
+        self.assertIn("powerbi/screenshots", status)
+        self.assertNotIn("not visually validated", status)
 
 
 if __name__ == "__main__":
