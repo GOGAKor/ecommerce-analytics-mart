@@ -176,6 +176,15 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIn("RelationshipStates", script)
         self.assertIn("MeasureErrors", script)
 
+    def test_model_builds_a_complete_cohort_age_grid(self) -> None:
+        script = (POWERBI / "scripts" / "apply_model.ps1").read_text(encoding="utf-8")
+
+        self.assertIn("Cohort Grid", script)
+        self.assertIn("GENERATESERIES", script)
+        self.assertIn("Cohort Month", script)
+        self.assertIn("Cohort Age Months", script)
+        self.assertIn("is_recognized_sale", script)
+
     def test_cohort_retention_measures_are_model_ready(self) -> None:
         dax = (POWERBI / "dax" / "measures.dax").read_text(encoding="utf-8")
 
@@ -183,7 +192,10 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIn("[Cohort Active Customers]", cohort_measures)
         self.assertIn("[Cohort Size]", cohort_measures)
         self.assertIn("[Cohort Retention %]", cohort_measures)
-        self.assertIn("'mart_sales'[cohort_age_months]", cohort_measures)
+        self.assertIn("'Cohort Grid'[Cohort Month]", cohort_measures)
+        self.assertIn("'Cohort Grid'[Cohort Age Months]", cohort_measures)
+        self.assertIn("COALESCE", cohort_measures)
+        self.assertIn("TREATAS(CohortAges", cohort_measures)
 
         cohort_size = cohort_measures.split("// M33:", maxsplit=1)[1].split(
             "// M34:", maxsplit=1
@@ -192,6 +204,26 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIn("TREATAS(CohortMonths", cohort_size)
         self.assertNotIn("'mart_customers'[cohort_month]", cohort_size)
         self.assertNotIn("'mart_sales'[cohort_age_months] = 0", cohort_size)
+
+    def test_customers_matrix_uses_complete_cohort_grid_axes(self) -> None:
+        pbix = POWERBI / "ecommerce_dashboard.pbix"
+
+        with zipfile.ZipFile(pbix) as archive:
+            layout = json.loads(archive.read("Report/Layout").decode("utf-16-le"))
+
+        customers = next(page for page in layout["sections"] if page["displayName"] == "Customers")
+        matrix = next(
+            visual
+            for visual in customers["visualContainers"]
+            if json.loads(visual["config"])["singleVisual"]["visualType"] == "pivotTable"
+        )
+        query = json.dumps(
+            json.loads(matrix["config"])["singleVisual"]["prototypeQuery"]
+        )
+        self.assertIn("Cohort Grid", query)
+        self.assertIn("Cohort Month", query)
+        self.assertIn("Cohort Age Months", query)
+        self.assertNotIn("mart_sales.cohort_age_months", query)
 
 
 if __name__ == "__main__":
