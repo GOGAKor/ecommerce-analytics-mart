@@ -156,6 +156,20 @@ class PowerBIAssetTests(unittest.TestCase):
         self.assertIn("VAR PriorMonthRevenue", dax)
         self.assertIn("VAR PriorYearRevenue", dax)
 
+    def test_customer_kpis_respect_the_date_filter_context(self) -> None:
+        dax = (POWERBI / "dax" / "measures.dax").read_text(encoding="utf-8")
+        customer_kpis = dax.split("// M12:", maxsplit=1)[1].split(
+            "// M16:", maxsplit=1
+        )[0]
+
+        self.assertIn("'mart_sales'[order_id]", customer_kpis)
+        self.assertIn("'mart_sales'[customer_id]", customer_kpis)
+        self.assertIn("'mart_sales'[is_recognized_sale] = TRUE()", customer_kpis)
+        self.assertIn("[Net Revenue]", customer_kpis)
+        self.assertIn("[Orders]", customer_kpis)
+        self.assertNotIn("lifetime_net_revenue", customer_kpis)
+        self.assertNotIn("recognized_order_count", customer_kpis)
+
     def test_model_script_refreshes_and_validates_the_complete_model(self) -> None:
         script = (POWERBI / "scripts" / "apply_model.ps1").read_text(encoding="utf-8")
 
